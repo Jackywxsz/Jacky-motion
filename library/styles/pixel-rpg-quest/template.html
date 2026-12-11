@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>16-bit 像素 RPG 闯关 × 全画布模板 · 全画布三画幅模板</title>
+  <link rel="stylesheet" href="../../public/fonts/fonts.css">
+  <link rel="stylesheet" href="stage.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0E1A3D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    #stage {
+      display: block;
+      width: var(--canvas-w, 1920px);
+      height: var(--canvas-h, 1080px);
+    }
+  </style>
+</head>
+<body class="style-pixel-rpg-quest">
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <!--
+    复制到新项目后：
+    1) 保留 ../_shared/format.js、../_shared/hybrid-media.js 与 engine.js
+    2) 支持 ?ratio=h (1920×1080) | h43 (1440×1080) | v34 (1080×1440) 与 ?nosub=1
+    3) 场景主题 sceneTheme 可选：twilight-overworld（默认）/ dungeon-study / castle-forge / starlight-boss
+    4) 静帧、跨序确定性与成片渲染：
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio h --stills 1.4,4.5,7.6 --outdir review/stills
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio v34 --stills 1.4,4.5,7.6 --outdir review/stills
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio h --check-determinism
+  -->
+  <script src="../_shared/format.js"></script>
+  <script src="../_shared/character-slot.js"></script>
+  <script src="../_shared/hybrid-media.js"></script>
+  <script src="engine.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const RPG = window.PIXEL_RPG_QUEST;
+    if (!RPG) throw new Error('未加载 PIXEL_RPG_QUEST（请确认 engine.js 路径正确）');
+    const FMT = window.JACKY_FORMAT || RPG;
+    const HM = window.JACKY_HYBRID_MEDIA || null;
+
+    const STAGE_EL = document.getElementById('stage');
+    const PRESET = FMT.applyPageFormat(FMT.resolvePageFormat(), STAGE_EL);
+    const RATIO = PRESET.id;
+    const W = PRESET.w;
+    const H = PRESET.h;
+    const SUB_TOP = PRESET.subTop;
+    const SAFE_BOX = PRESET.safe;
+    const FOCAL = PRESET.focal;
+    const NOSUB = /[?&]nosub=1/.test(location.search);
+    const C = RPG.PALETTE;
+    const P = RPG.P;
+    const clamp = RPG.clamp;
+
+    const CONFIG = window.PIXEL_RPG_CONFIG || {
+      characterMode: 'neutral',
+      customBase: 'ip/custom',
+      usedPoses: [
+        'stand',
+        'P1_point_quest',
+        'P2_hop_action',
+        'P3_thinking_doubt',
+        'P4_idea_levelup',
+        'P5_approve_clear',
+        'P6_peek_dialogue',
+      ],
+      title: '把复杂干货做成 RPG 闯关副本',
+    };
+    const CHAR_SLOT = window.JACKY_CHARACTER_SLOT || null;
+    const REQUESTED_CHAR_MODE = CHAR_SLOT
+      ? CHAR_SLOT.resolveCharacterMode({config: CONFIG, strict: false})
+      : (CONFIG.characterMode || 'yazai');
+
+    // 内联 7 姿势 HD-2D 像素芽仔元数据（与 ip/yazai/style-ip.json 保持一致，规避 file:// fetch 跨域限制）
+    const DEFAULT_YAZAI_MANIFEST = {
+      style: 'pixel-rpg-quest',
+      ip: 'yazai',
+      mode: 'sprite-visor',
+      pixelCrisp: true,
+      defaultPose: 'stand',
+      stepFps: 8,
+      poses: {
+        stand: {
+          src: 'stand.png', width: 332, height: 490, refH: 474,
+          contentBox: {x: 0.0241, y: 0.0163, w: 0.9518, h: 0.9673},
+          visor: {x: 0.2456, y: 0.2374, w: 0.383, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.1383, y: 0.6451}, handR: {x: 0.8617, y: 0.6451}},
+        },
+        P1_point_quest: {
+          src: 'P1_point_quest.png', width: 363, height: 490, refH: 474,
+          contentBox: {x: 0.022, y: 0.0163, w: 0.9559, h: 0.9673},
+          visor: {x: 0.2235, y: 0.2375, w: 0.3524, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.1367, y: 0.6451}, handR: {x: 0.8633, y: 0.6451}},
+        },
+        P2_hop_action: {
+          src: 'P2_hop_action.png', width: 322, height: 490, refH: 474,
+          contentBox: {x: 0.0248, y: 0.0163, w: 0.9503, h: 0.9673},
+          visor: {x: 0.2209, y: 0.2375, w: 0.3973, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.1389, y: 0.6451}, handR: {x: 0.8611, y: 0.6451}},
+        },
+        P3_thinking_doubt: {
+          src: 'P3_thinking_doubt.png', width: 291, height: 490, refH: 474,
+          contentBox: {x: 0.0275, y: 0.0163, w: 0.945, h: 0.9673},
+          visor: {x: 0.2777, y: 0.2362, w: 0.4396, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.1409, y: 0.6451}, handR: {x: 0.8591, y: 0.6451}},
+        },
+        P4_idea_levelup: {
+          src: 'P4_idea_levelup.png', width: 337, height: 490, refH: 474,
+          contentBox: {x: 0.0237, y: 0.0163, w: 0.9525, h: 0.9673},
+          visor: {x: 0.2556, y: 0.2375, w: 0.3796, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.138, y: 0.6451}, handR: {x: 0.862, y: 0.6451}},
+        },
+        P5_approve_clear: {
+          src: 'P5_approve_clear.png', width: 332, height: 490, refH: 474,
+          contentBox: {x: 0.0241, y: 0.0163, w: 0.9518, h: 0.9673},
+          visor: {x: 0.245, y: 0.2375, w: 0.383, h: 0.2084, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.945}, headTop: {x: 0.5, y: 0.055}, handL: {x: 0.1383, y: 0.6451}, handR: {x: 0.8617, y: 0.6451}},
+        },
+        P6_peek_dialogue: {
+          src: 'P6_peek_dialogue.png', width: 311, height: 373, refH: 357, peek: true,
+          contentBox: {x: 0.0257, y: 0.0214, w: 0.9486, h: 0.9571},
+          visor: {x: 0.2937, y: 0.3147, w: 0.4088, h: 0.2698, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9088}, headTop: {x: 0.5, y: 0.0597}, handL: {x: 0.1395, y: 0.6436}, handR: {x: 0.8605, y: 0.6436}, ledge: {x: 0.5, y: 0.9088}},
+        },
+      },
+    };
+
+    const TL = window.TL || {
+      style: 'pixel-rpg-quest',
+      title: CONFIG.title || '把复杂干货做成 RPG 闯关副本',
+      ratio: RATIO,
+      duration: 9.0,
+      fps: 30,
+      size: [W, H],
+      highlights: [
+        {text: '像素闯关', role: 'A'},
+        {text: '核心拆解', role: 'B'},
+      ],
+      emphasis: ['任务主窗', '击破痛点', '通关升级'],
+      sfx: [
+        {at: 0.30, kind: 'pop'},
+        {at: 1.25, kind: 'ding'},
+        {at: 3.00, kind: 'swish'},
+        {at: 4.35, kind: 'tick'},
+        {at: 6.00, kind: 'whoosh'},
+        {at: 6.90, kind: 'ding'},
+      ],
+      shots: [
+        {id: 'S1', start: 0.0, end: 3.0, sceneTheme: 'twilight-overworld', questTag: 'QUEST 01', chapter: '接取主线任务', transition: 'pixel-wipe'},
+        {id: 'S2', start: 3.0, end: 6.0, sceneTheme: 'dungeon-study', questTag: 'QUEST 02', chapter: '拆解闯关路线', transition: 'battle-iris'},
+        {id: 'S3', start: 6.0, end: 9.0, sceneTheme: 'starlight-boss', questTag: 'QUEST 03', chapter: 'Boss 击破通关', transition: 'dither-dissolve'},
+      ],
+      cues: [
+        {id: 1, show: 0.05, hide: 3.00, text: '用 像素闯关 任务主窗 开场，开箱直接抛出干货奖励'},
+        {id: 2, show: 3.00, hide: 6.00, text: '六步路线图配 核心拆解，一招 击破痛点 绝不枯燥'},
+        {id: 3, show: 6.00, hide: 8.95, text: '最后用 像素闯关 结算卡收尾，观众跟着一起 通关升级'},
+      ],
+    };
+
+    if (typeof TL.cueAt !== 'function') {
+      TL.cueAt = (t) => (TL.cues || []).find((c) => t >= c.show && t < c.hide) || null;
+    }
+
+    window.TL = TL;
+    window.NOSUB = NOSUB;
+    window.DURATION = TL.duration;
+    window.RATIO = RATIO;
+    window.CANVAS_W = W;
+    window.CANVAS_H = H;
+    window.SUB_TOP = SUB_TOP;
+    window.SAFE_BOX = SAFE_BOX;
+    window.ready = false;
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('图片加载失败：' + src));
+        img.src = src;
+      });
+    }
+
+    async function init() {
+      const cueTexts = (TL.cues || []).map((c) => c.text).join('');
+      await RPG.preloadFonts(cueTexts + (TL.title || '') + '像素RPG闯关主线任务核心拆解痛点攻坚通关升级奖励宝箱技能树');
+
+      const stage = RPG.createStage(STAGE_EL, {preset: PRESET});
+      const ctx = stage.ctx;
+      const cuts = RPG.planTransitions(TL.shots || []);
+
+      // 加载角色插槽资产（none / neutral 零图片请求；yazai 缺失时安全降级至 neutral）
+      const yazaiManifest = window.YAZAI_STYLE_IP || DEFAULT_YAZAI_MANIFEST;
+      const poseNames = Array.isArray(CONFIG.usedPoses) ? CONFIG.usedPoses : Object.keys((yazaiManifest && yazaiManifest.poses) || {stand: {}});
+      const charBundle = CHAR_SLOT
+        ? await CHAR_SLOT.loadCharacterAssets({
+            mode: REQUESTED_CHAR_MODE,
+            baseDir: CONFIG.customBase || 'ip/custom',
+            customBaseDir: CONFIG.customBase || 'ip/custom',
+            usedPoses: poseNames,
+            manifest: yazaiManifest,
+            loadImage,
+          })
+        : {mode: REQUESTED_CHAR_MODE, effectiveMode: REQUESTED_CHAR_MODE, imgs: {}};
+      const ACTIVE_CHAR_MODE = charBundle.effectiveMode;
+      const yazaiImgs = charBundle.imgs;
+      window.CHARACTER_MODE = ACTIVE_CHAR_MODE;
+
+      const rawStageYazai = stage.yazai;
+      stage.yazai = (img, poseCfg, x, y, yOpts = {}, targetCtx) =>
+        rawStageYazai(img, poseCfg, x, y, {
+          pose: (poseCfg && poseCfg.poseId) || yOpts.pose,
+          ...yOpts,
+          characterMode: ACTIVE_CHAR_MODE,
+        }, targetCtx);
+
+      const IS_V34 = RATIO === 'v34';
+      const IS_H43 = RATIO === 'h43';
+      const GROUND_Y = SUB_TOP - 68;
+
+      function getYazaiPose(poseId = 'stand') {
+        const img = yazaiImgs[poseId] || yazaiImgs.stand || null;
+        const baseCfg = (yazaiManifest && yazaiManifest.poses && (yazaiManifest.poses[poseId] || yazaiManifest.poses.stand)) || null;
+        const cfg = baseCfg ? {...baseCfg, poseId} : {poseId};
+        return {img, cfg, poseId};
+      }
+
+      function drawShot1(t, localT) {
+        const openP = P(localT, 0.45, 0.65);
+        const {img, cfg} = getYazaiPose('P2_hop_action');
+
+        if (IS_V34) {
+          stage.drawQuestCard({x: 56, y: 112, w: 968, h: 468}, {
+            title: 'QUEST 01 · 接取主线',
+            badge: 'LV.1 START',
+            eyebrow: 'NEW QUEST ACCEPTED',
+            headline: '把复杂干货做成\nRPG 闯关副本',
+            subtitle: '每一节都是清晰可通关的小任务，观众追着看',
+            items: [
+              {text: '4×4 Bayer 暮蓝像素世界，克制不抢字', color: C.gold},
+              {text: '高清锐利中文 + 16-bit 双线蓝窗', color: C.cyan},
+              {text: '开箱奖励与血条击破，节奏全程高能', color: C.hpGreen},
+            ],
+            progress: P(localT, 0.04, 0.36),
+          });
+
+          stage.drawTreasureChest({x: 118, y: 650, w: 420, h: 350}, {
+            openProgress: openP,
+            t,
+            rewardLabel: '+100 XP · 模板解锁',
+          });
+
+          stage.yazai(img, cfg, 760, GROUND_Y + 8, {
+            mode: 'world-sprite',
+            h: 320,
+            face: openP > 0.7 ? 'star' : 'happy',
+            t,
+            hopAmp: 12,
+          });
+          stage.drawPopupBadge(760, GROUND_Y - 344, '+100 XP', {
+            bg: C.gold,
+            fg: C.outline,
+            t,
+            progress: P(localT, 0.75, 0.35),
+          });
+          return;
+        }
+
+        const cardW = IS_H43 ? 760 : 1020;
+        const cardH = 492;
+        const cardX = IS_H43 ? 64 : 84;
+        const cardY = 128;
+
+        stage.drawQuestCard({x: cardX, y: cardY, w: cardW, h: cardH}, {
+          title: 'QUEST 01 · 接取主线',
+          badge: 'LV.1 START',
+          eyebrow: '16-BIT JRPG KNOWLEDGE STAGE',
+          headline: '把复杂干货做成\nRPG 闯关副本',
+          subtitle: '用经典 16-bit 任务窗、路线图与开箱反馈讲透方法论',
+          items: [
+            {text: '4×4 Bayer 暮蓝夜空抖动 + 像素城堡远景', color: C.gold},
+            {text: '高清锐利中文粗体，480px 小屏依然清楚', color: C.cyan},
+            {text: ACTIVE_CHAR_MODE === 'yazai' ? '像素芽仔刚体步进微跳 + 底部对话头像框' : '像素角色刚体步进微跳 + 底部 JRPG 对话框', color: C.hpGreen},
+          ],
+          progress: P(localT, 0.04, 0.36),
+        });
+
+        const chestX = cardX + cardW + (IS_H43 ? 34 : 74);
+        const chestW = IS_H43 ? 280 : 350;
+        stage.drawTreasureChest({x: chestX, y: 266, w: chestW, h: 350}, {
+          openProgress: openP,
+          t,
+          rewardLabel: 'SKILL +1',
+        });
+
+        const yzX = IS_H43 ? W - 160 : W - 210;
+        stage.yazai(img, cfg, yzX, GROUND_Y + 8, {
+          mode: 'world-sprite',
+          h: IS_H43 ? 290 : 330,
+          face: openP > 0.7 ? 'star' : 'happy',
+          t,
+          hopAmp: 12,
+        });
+        stage.drawPopupBadge(yzX, GROUND_Y - (IS_H43 ? 316 : 358), '+100 XP', {
+          bg: C.gold,
+          fg: C.outline,
+          t,
+          progress: P(localT, 0.75, 0.35),
+        });
+      }
+
+      function drawShot2(t, localT) {
+        const steps = [
+          {num: '01', label: '锁定痛点', state: 'cleared'},
+          {num: '02', label: '拆解任务', state: 'cleared'},
+          {num: '03', label: '建立反馈', state: 'cleared'},
+          {num: '04', label: '核心拆解', state: localT > 1.1 ? 'cleared' : 'active'},
+          {num: '05', label: '实机验收', state: localT > 1.1 ? 'active' : 'locked'},
+          {num: '06', label: '通关交付', state: 'locked'},
+        ];
+        const bossHp = clamp(0.76 - P(localT, 0.4, 1.4) * 0.62, 0.14, 0.76);
+
+        if (IS_V34) {
+          stage.drawStepMap({x: 56, y: 112, w: 968, h: 468}, {
+            title: '闯关技能树 · SKILL TREE',
+            badge: '01 → 06',
+            steps,
+            twoRows: true,
+            progress: P(localT, 0.04, 0.36),
+          });
+          stage.drawBattleCard({x: 56, y: 616, w: 968, h: 368}, {
+            title: 'BOSS · 痛点攻坚战',
+            bossName: '信息过载 · 观众划走 Boss',
+            hp: bossHp,
+            trailHp: 0.76,
+            solution: '拆成 6 个闯关节点，每 5 秒给一次肉眼可见的进度奖励',
+            progress: P(localT, 0.18, 0.36),
+          });
+          stage.drawPopupBadge(W - 188, 606, 'UNLOCKED!', {
+            bg: C.cyan,
+            fg: C.outline,
+            t,
+            progress: P(localT, 0.85, 0.35),
+          });
+          return;
+        }
+
+        const mx = IS_H43 ? 64 : 84;
+        const mw = W - mx * 2;
+        stage.drawStepMap({x: mx, y: 112, w: mw, h: IS_H43 ? 344 : 300}, {
+          title: '闯关技能树 · SKILL TREE',
+          badge: '01 → 06',
+          steps,
+          twoRows: IS_H43,
+          progress: P(localT, 0.04, 0.36),
+        });
+
+        const botY = IS_H43 ? 482 : 444;
+        const botH = IS_H43 ? 334 : 352;
+        const battleW = Math.round(mw * 0.58);
+        stage.drawBattleCard({x: mx, y: botY, w: battleW, h: botH}, {
+          title: 'BOSS · 痛点攻坚战',
+          bossName: '信息杂乱 · 观众划走 Boss',
+          hp: bossHp,
+          trailHp: 0.76,
+          solution: '拆成 01→06 闯关节点 + 即时 XP 反馈，一击破防',
+          progress: P(localT, 0.16, 0.36),
+        });
+
+        const statX = mx + battleW + 28;
+        const statW = mw - battleW - 28;
+        stage.drawStatBars({x: statX, y: botY, w: statW, h: botH}, {
+          title: '阶段增益 · BUFF',
+          badge: '3 BUFF',
+          rows: [
+            {label: '清晰度', value: 0.94, text: '94%', color: C.hpGreen, dark: C.hpGreenDark},
+            {label: '留存率', value: 0.82, text: '+82%', color: C.gold, dark: C.goldDark},
+            {label: '完播率', value: 0.88, text: 'LV.9', color: C.cyan, dark: C.cyanDark},
+          ],
+          progress: P(localT, 0.24, 0.36),
+        });
+
+        stage.drawPopupBadge(mx + battleW - 126, botY + botH - 46, 'UNLOCKED!', {
+          bg: C.cyan,
+          fg: C.outline,
+          fontSize: 22,
+          t,
+          progress: P(localT, 0.95, 0.35),
+        });
+      }
+
+      function drawShot3(t, localT) {
+        const {img: peekImg, cfg: peekCfg} = getYazaiPose('P6_peek_dialogue');
+        const peekReveal = P(localT, 0.14, 0.34);
+
+        if (IS_V34) {
+          const cardRect = {x: 56, y: 248, w: 968, h: 392};
+          stage.drawQuestCard(cardRect, {
+            title: 'QUEST CLEAR · 本关结论',
+            badge: 'RANK S',
+            accent: C.hpGreen,
+            eyebrow: 'STAGE COMPLETE',
+            headline: '好内容像打通关\n一步一奖励',
+            subtitle: '接任务 → 破痛点 → 拿奖励，观众自然看到底',
+            stamp: 'CLEAR!',
+            progress: P(localT, 0.04, 0.36),
+          });
+          stage.yazai(peekImg, peekCfg, cardRect.x + cardRect.w - 178, cardRect.y + 8, {
+            mode: 'peek',
+            h: 176,
+            face: 'star',
+            t,
+            reveal: peekReveal,
+          });
+          stage.drawStatBars({x: 56, y: 676, w: 968, h: 320}, {
+            title: '通关结算 · RESULT',
+            badge: 'LV.5',
+            rows: [
+              {label: '结构清晰', value: 0.96, text: 'MAX', color: C.hpGreen, dark: C.hpGreenDark},
+              {label: '视觉质感', value: 0.92, text: '16-BIT', color: C.gold, dark: C.goldDark},
+              {label: '复现效率', value: 0.90, text: '3×', color: C.cyan, dark: C.cyanDark},
+            ],
+            progress: P(localT, 0.16, 0.36),
+          });
+          stage.drawPopupBadge(cardRect.x + cardRect.w - 332, cardRect.y - 42, 'CLEAR!', {
+            bg: C.hpGreen,
+            fg: C.outline,
+            t,
+            progress: P(localT, 0.45, 0.35),
+          });
+          return;
+        }
+
+        const mx = IS_H43 ? 64 : 112;
+        const cardW = W - mx * 2;
+        const cardRect = {x: mx, y: 246, w: cardW, h: 320};
+        stage.drawQuestCard(cardRect, {
+          title: 'QUEST CLEAR · 本关结论',
+          badge: 'RANK S',
+          accent: C.hpGreen,
+          eyebrow: 'STAGE COMPLETE · +500 XP',
+          headline: '好内容像打通关 · 一步一奖励',
+          subtitle: '用 16-bit 像素 RPG 结构化拆解，复杂知识一屏看懂',
+          items: [
+            {text: '4×4 Bayer 抖动世界底 + 三画幅零裁切适配', color: C.gold},
+            {text: ACTIVE_CHAR_MODE === 'yazai' ? '7 姿势 HD-2D 像素芽仔 + 扒窗探头与对话头像框' : '7 姿态像素角色插槽 + 扒窗探头与对话头像框', color: C.cyan},
+          ],
+          stamp: 'CLEAR!',
+          progress: P(localT, 0.04, 0.36),
+        });
+        stage.yazai(peekImg, peekCfg, cardRect.x + cardRect.w - (IS_H43 ? 190 : 230), cardRect.y + 8, {
+          mode: 'peek',
+          h: 176,
+          face: 'star',
+          t,
+          reveal: peekReveal,
+        });
+
+        stage.drawStatBars({x: mx, y: 590, w: cardW, h: 246}, {
+          title: '通关结算 · RESULT',
+          badge: 'LEVEL UP!',
+          rows: [
+            {label: '信息清晰', value: 0.96, text: '96%', color: C.hpGreen, dark: C.hpGreenDark},
+            {label: '视觉记忆', value: 0.92, text: '16-BIT', color: C.gold, dark: C.goldDark},
+            {label: '复用效率', value: 0.90, text: '3×', color: C.cyan, dark: C.cyanDark},
+          ],
+          progress: P(localT, 0.16, 0.36),
+        });
+        stage.drawPopupBadge(cardRect.x + cardRect.w - (IS_H43 ? 350 : 392), cardRect.y - 38, 'CLEAR!', {
+          bg: C.hpGreen,
+          fg: C.outline,
+          t,
+          progress: P(localT, 0.45, 0.35),
+        });
+      }
+
+      const apiHelpers = {
+        stage, ctx, C, RPG, HM, TL, PRESET, RATIO, W, H, SUB_TOP, SAFE_BOX, FOCAL, cuts, yazaiImgs, getYazaiPose,
+      };
+
+      window.seek = async function seek(rawT) {
+        const t = clamp(Number(rawT) || 0, 0, TL.duration);
+        stage.resetCtx();
+
+        const shotIdx = RPG.activeShotIndex(t, TL.shots || []);
+        const shot = (TL.shots && TL.shots[shotIdx]) || {start: 0, sceneTheme: 'twilight-overworld'};
+        const localT = Math.max(0, t - (shot.start || 0));
+        const tx = RPG.getTransitionTransform(t, cuts, W);
+
+        // 1) 4×4 Bayer 像素冒险世界背景
+        stage.renderWorldBg(t, {sceneTheme: shot.sceneTheme || 'twilight-overworld'});
+
+        // 2) 顶部 RPG 任务 HUD 条（随时间轴推进 XP，最终镜触发 LEVEL UP! 闪光）
+        const xpProgress = clamp(0.22 + (t / Math.max(1, TL.duration)) * 0.78, 0, 1);
+        stage.renderQuestHud(t, {
+          questTag: shot.questTag || `QUEST 0${shotIdx + 1}`,
+          chapter: shot.chapter || TL.title,
+          hp: shotIdx === 1 ? 0.78 : 0.96,
+          xp: xpProgress,
+          level: shotIdx === 2 && localT > 0.6 ? 5 : 4,
+          coins: 120 + shotIdx * 80,
+          skills: `${Math.min(6, 2 + shotIdx * 2)}/6`,
+          levelUp: shotIdx === 2 && localT > 0.5,
+        });
+
+        // 3) 前景 16-bit 讲解舞台组件与像素芽仔
+        ctx.save();
+        if (tx.tx || tx.ty || tx.alpha !== 1) {
+          ctx.globalAlpha = tx.alpha;
+          ctx.translate(tx.tx, tx.ty);
+        }
+        if (typeof window.PIXEL_RPG_RENDER_SCENE === 'function') {
+          await window.PIXEL_RPG_RENDER_SCENE(ctx, t, apiHelpers);
+        } else if (shotIdx === 0) {
+          drawShot1(t, localT);
+        } else if (shotIdx === 1) {
+          drawShot2(t, localT);
+        } else {
+          drawShot3(t, localT);
+        }
+        ctx.restore();
+
+        // 4) 4 种 RPG 像素专属转场
+        stage.renderTransitions(t, cuts);
+
+        // 5) 底部经典 JRPG 双框对话字幕条（含左侧像素芽仔头像框 + 闪烁 ▼）
+        const portrait = getYazaiPose('stand');
+        const portraitFace = shotIdx === 0 ? 'happy' : (shotIdx === 1 ? 'thinking' : 'star');
+        stage.renderSubtitle(t, TL, {
+          nosub: NOSUB,
+          portraitImg: portrait.img,
+          portraitCfg: portrait.cfg,
+          portraitFace,
+          characterMode: ACTIVE_CHAR_MODE,
+        });
+      };
+
+      window.ready = true;
+      await window.seek(0);
+    }
+
+    init().catch((err) => {
+      console.error('[pixel-rpg-quest-template] init failed:', err);
+      throw err;
+    });
+  })();
+  </script>
+</body>
+</html>

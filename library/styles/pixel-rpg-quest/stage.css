@@ -1,0 +1,154 @@
+/* 16-bit 像素 RPG 闯关全画布样式（仅在 body.style-pixel-rpg-quest 下生效，不影响既有 4 套风格） */
+:root {
+  --prpg-sky-deep: #0E1A3D;
+  --prpg-sky-mid: #162A5C;
+  --prpg-panel-bg: #112456;
+  --prpg-panel-dark: #0B1738;
+  --prpg-panel-inner: #284A94;
+  --prpg-gold: #FFD15C;
+  --prpg-gold-dark: #C48A18;
+  --prpg-hp: #44D67B;
+  --prpg-red: #FF5964;
+  --prpg-cyan: #5CE6FF;
+  --prpg-cream: #F6F2E4;
+  --prpg-outline: #141B30;
+  --prpg-muted: #8FA7D8;
+  --prpg-font-display: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --prpg-font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --prpg-font-pixel: "SF Mono", "Menlo", "Monaco", "Courier New", monospace;
+  --canvas-w: 1920px;
+  --canvas-h: 1080px;
+  --sub-top: 908px;
+  --sub-h: 172px;
+  --safe-w: 1760px;
+}
+
+body.style-pixel-rpg-quest[data-ratio="h"] {
+  --canvas-w: 1920px;
+  --canvas-h: 1080px;
+  --sub-top: 908px;
+  --sub-h: 172px;
+  --safe-w: 1760px;
+}
+
+body.style-pixel-rpg-quest[data-ratio="h43"] {
+  --canvas-w: 1440px;
+  --canvas-h: 1080px;
+  --sub-top: 908px;
+  --sub-h: 172px;
+  --safe-w: 1312px;
+}
+
+body.style-pixel-rpg-quest[data-ratio="v34"] {
+  --canvas-w: 1080px;
+  --canvas-h: 1440px;
+  --sub-top: 1236px;
+  --sub-h: 204px;
+  --safe-w: 968px;
+}
+
+body.style-pixel-rpg-quest,
+html:has(body.style-pixel-rpg-quest) {
+  background: var(--prpg-sky-deep);
+  color: var(--prpg-cream);
+}
+
+body.style-pixel-rpg-quest #root {
+  background: var(--prpg-sky-deep);
+}
+
+body.style-pixel-rpg-quest #cam-bg,
+body.style-pixel-rpg-quest .dots,
+body.style-pixel-rpg-quest .divider,
+body.style-pixel-rpg-quest .column,
+body.style-pixel-rpg-quest .grain {
+  display: none !important;
+}
+
+body.style-pixel-rpg-quest .window {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.style-pixel-rpg-quest #stage {
+  display: block;
+  width: var(--canvas-w, 1920px);
+  height: var(--canvas-h, 1080px);
+}
+
+.prpg-pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.prpg-title {
+  font-family: var(--prpg-font-display);
+  font-weight: 800;
+  font-size: 76px;
+  line-height: 1.12;
+  color: var(--prpg-cream);
+  text-shadow: 0 4px 0 var(--prpg-outline);
+}
+
+.prpg-heading {
+  font-family: var(--prpg-font-display);
+  font-weight: 800;
+  font-size: 46px;
+  color: var(--prpg-cream);
+  text-shadow: 0 3px 0 var(--prpg-outline);
+}
+
+.prpg-mono {
+  font-family: var(--prpg-font-pixel);
+  font-weight: 800;
+  font-size: 24px;
+  letter-spacing: 0.04em;
+  color: var(--prpg-gold);
+}
+
+/* 经典 JRPG 双框对话字幕层（DOM 兜底样式，Canvas 引擎亦同款渲染） */
+body.style-pixel-rpg-quest .caption-layer {
+  top: var(--sub-top, 908px);
+  height: var(--sub-h, 172px);
+  background: var(--prpg-panel-dark);
+  border-top: 4px solid var(--prpg-cream);
+  border-bottom: 6px solid var(--prpg-gold);
+  box-shadow: inset 0 4px 0 var(--prpg-panel-inner);
+}
+
+body.style-pixel-rpg-quest .cap-pill {
+  max-width: var(--safe-w, 1760px);
+  padding: 14px 28px;
+  border-radius: 0;
+  background: var(--prpg-panel-bg);
+  border: 4px solid var(--prpg-cream);
+  outline: 4px solid var(--prpg-outline);
+  color: var(--prpg-cream);
+  font-family: var(--prpg-font-display);
+  font-weight: 800;
+  font-size: 46px;
+  line-height: 1.25;
+  text-shadow: 3px 3px 0 var(--prpg-outline);
+  box-shadow: 0 8px 0 rgba(7, 12, 30, 0.72);
+}
+
+body.style-pixel-rpg-quest .cap-pill .kw-a {
+  background: var(--prpg-gold);
+  color: var(--prpg-outline);
+  padding: 2px 12px;
+  text-shadow: none;
+  box-shadow: inset 0 -3px 0 var(--prpg-gold-dark);
+}
+
+body.style-pixel-rpg-quest .cap-pill .kw-b {
+  background: var(--prpg-cyan);
+  color: var(--prpg-outline);
+  padding: 2px 12px;
+  text-shadow: none;
+  box-shadow: inset 0 -3px 0 #178DA8;
+}

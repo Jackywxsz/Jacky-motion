@@ -1,0 +1,140 @@
+/* 纸蓝手绘笔记全画布样式（仅在 body.style-paper-blue-sketch 下生效，不影响旧 paper-blue / retro-papercut / surreal-collage） */
+:root {
+  --pbs-paper: #F8F7F2;
+  --pbs-white: #FFFFFF;
+  --pbs-ink: #111B33;
+  --pbs-blue: #0138C4;
+  --pbs-blue-d: #00227A;
+  --pbs-blue-l: #DCE6FF;
+  --pbs-orange: #F26419;
+  --pbs-orange-d: #B84309;
+  --pbs-orange-l: #FFE4CC;
+  --pbs-sprout: #7AB826;
+  --pbs-gray: #7B8499;
+  --pbs-gray2: #A6AEBE;
+  --pbs-gray3: #D7DCE6;
+  --pbs-shadow: rgba(17,27,51, 0.12);
+  --pbs-font-hand: "Hannotate SC", "HanziPen SC", "Xiaolai", "PingFang SC", sans-serif;
+  --pbs-font-round: "Yuanti SC", "Hannotate SC", "Xiaolai", "PingFang SC", sans-serif;
+  --pbs-font-en: "Arial Rounded MT Bold", "Excalifont", "Hannotate SC", "PingFang SC", sans-serif;
+  --pbs-font-ui: "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --canvas-w: 1920px;
+  --canvas-h: 1080px;
+  --sub-top: 908px;
+  --sub-h: 172px;
+  --safe-w: 1760px;
+}
+
+body.style-paper-blue-sketch,
+html:has(body.style-paper-blue-sketch) {
+  background: var(--pbs-paper);
+}
+
+body.style-paper-blue-sketch #root {
+  background: var(--pbs-paper);
+}
+
+/* 彻底移除固定 macOS 三点白窗，升级为 1920x1080 暖米白纤维笔记纸全画布 */
+body.style-paper-blue-sketch #cam-bg,
+body.style-paper-blue-sketch .dots,
+body.style-paper-blue-sketch .divider,
+body.style-paper-blue-sketch .column,
+body.style-paper-blue-sketch .grain {
+  display: none !important;
+}
+
+body.style-paper-blue-sketch .window {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.style-paper-blue-sketch #stage {
+  display: block;
+  width: var(--canvas-w, 1920px);
+  height: var(--canvas-h, 1080px);
+}
+
+/* 纸蓝手绘笔记排版层级 */
+.pbs-title {
+  font-family: var(--pbs-font-round);
+  font-weight: 700;
+  font-size: 104px;
+  line-height: 1.1;
+  color: var(--pbs-ink);
+}
+
+.pbs-en {
+  font-family: var(--pbs-font-en);
+  font-weight: 400;
+  font-size: 64px;
+  color: var(--pbs-ink);
+}
+
+.pbs-hand {
+  font-family: var(--pbs-font-hand);
+  font-weight: 700;
+  font-size: 56px;
+  color: var(--pbs-ink);
+}
+
+.pbs-tag {
+  display: inline-block;
+  padding: 6px 18px;
+  background: var(--pbs-blue);
+  color: #FFFFFF;
+  font-family: var(--pbs-font-hand);
+  font-weight: 700;
+  font-size: 44px;
+}
+
+.pbs-badge-a {
+  display: inline-block;
+  padding: 4px 16px;
+  background: var(--pbs-blue);
+  color: #FFFFFF;
+}
+
+.pbs-badge-b {
+  display: inline-block;
+  padding: 4px 16px;
+  background: var(--pbs-orange);
+  color: #FFFFFF;
+}
+
+/* 底部固定笔记纸字幕带（支持 h/h43/v34，底边 14px Jacky 品牌纸蓝细条） */
+body.style-paper-blue-sketch .caption-layer {
+  top: var(--sub-top, 908px);
+  height: var(--sub-h, 172px);
+  background: var(--pbs-paper);
+  border-top: 3px dashed var(--pbs-ink);
+  border-bottom: 14px solid var(--pbs-blue);
+}
+
+body.style-paper-blue-sketch .cap-pill {
+  max-width: var(--safe-w, 1760px);
+  padding: 8px 24px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--pbs-ink);
+  font-family: var(--pbs-font-hand);
+  font-weight: 700;
+  font-size: 64px;
+  box-shadow: none;
+}
+
+body.style-paper-blue-sketch .cap-pill .kw-a {
+  background: var(--pbs-blue);
+  color: #FFFFFF;
+  padding: 0 12px;
+}
+
+body.style-paper-blue-sketch .cap-pill .kw-b {
+  background: var(--pbs-orange);
+  color: #FFFFFF;
+  padding: 0 12px;
+}

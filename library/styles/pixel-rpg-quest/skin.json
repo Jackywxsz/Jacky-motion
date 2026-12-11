@@ -1,0 +1,160 @@
+{
+  "_": "16-bit 像素 RPG 闯关全画布风格配置表（Phase 1 暂标 site:false，独立风格包，不影响既有 4 套风格）",
+  "palette": {
+    "paper": "#0E1A3D",
+    "skyDeep": "#0E1A3D",
+    "skyMid": "#162A5C",
+    "skyHorizon": "#243F7A",
+    "window": "#112456",
+    "panelBg": "#112456",
+    "panelBgDark": "#0B1738",
+    "panelInner": "#284A94",
+    "panelBorder": "#F6F2E4",
+    "sub": "#112456",
+    "cream": "#F6F2E4",
+    "ink": "#F6F2E4",
+    "outline": "#141B30",
+    "gold": "#FFD15C",
+    "goldDark": "#C48A18",
+    "hpGreen": "#44D67B",
+    "hpGreenDark": "#1F8A49",
+    "green": "#44D67B",
+    "alertRed": "#FF5964",
+    "alertRedDark": "#A62332",
+    "red": "#FF5964",
+    "cyan": "#5CE6FF",
+    "cyanDark": "#178DA8",
+    "accentA": "#FFD15C",
+    "accentB": "#5CE6FF",
+    "sprout": "#7AB826",
+    "orange": "#FF8A3D",
+    "grassTop": "#3B9C55",
+    "grassMid": "#256E3C",
+    "soil": "#4D3944",
+    "brickLight": "#524C6E",
+    "brickDark": "#302D47",
+    "muted": "#8FA7D8",
+    "shadow": "#070C1E"
+  },
+  "bayer4x4": {
+    "cellSize": 6,
+    "matrix": [
+      [0, 8, 2, 10],
+      [12, 4, 14, 6],
+      [3, 11, 1, 9],
+      [15, 7, 13, 5]
+    ],
+    "themes": {
+      "twilight-overworld": ["#0B1533", "#0E1A3D", "#162A5C", "#213C76"],
+      "dungeon-study": ["#0A1024", "#111A36", "#1A2548", "#233159"],
+      "castle-forge": ["#141029", "#1E193C", "#2B224E", "#3D2B54"],
+      "starlight-boss": ["#080F26", "#0D183B", "#152558", "#223475"]
+    }
+  },
+  "chrome": {
+    "fullCanvas": true,
+    "windowFrame": false,
+    "trafficLights": false,
+    "pixelUnit": 4,
+    "hudHeight": 58,
+    "focusX": 960,
+    "focusY": 455,
+    "subtitleTop": 908,
+    "subtitleHeight": 172,
+    "brandBarHeight": 6,
+    "brandBarColor": "#FFD15C"
+  },
+  "formats": {
+    "h": {
+      "w": 1920,
+      "h": 1080,
+      "subTop": 908,
+      "subH": 172,
+      "hudY": 20,
+      "hudH": 56,
+      "safe": {"x": 80, "y": 92, "w": 1760, "h": 792},
+      "subtitleFontSize": 46,
+      "portraitSize": 116
+    },
+    "h43": {
+      "w": 1440,
+      "h": 1080,
+      "subTop": 908,
+      "subH": 172,
+      "hudY": 20,
+      "hudH": 56,
+      "safe": {"x": 64, "y": 92, "w": 1312, "h": 792},
+      "subtitleFontSize": 42,
+      "portraitSize": 112
+    },
+    "v34": {
+      "w": 1080,
+      "h": 1440,
+      "subTop": 1236,
+      "subH": 204,
+      "hudY": 26,
+      "hudH": 58,
+      "safe": {"x": 56, "y": 104, "w": 968, "h": 1104},
+      "subtitleFontSize": 44,
+      "portraitSize": 124
+    }
+  },
+  "jitter": 0,
+  "font": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+  "typography": {
+    "display": {
+      "family": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "weight": 800,
+      "size": 76
+    },
+    "heading": {
+      "family": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "weight": 800,
+      "size": 46
+    },
+    "body": {
+      "family": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "weight": 700,
+      "size": 34
+    },
+    "pixel": {
+      "family": "\"SF Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace",
+      "weight": 800,
+      "size": 24
+    },
+    "subtitle": {
+      "family": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "weight": 800,
+      "size": 46
+    },
+    "minScaleRatio": 2.4
+  },
+  "highlights": {
+    "A": {
+      "bg": "#FFD15C",
+      "fg": "#141B30",
+      "textColor": "#FFD15C"
+    },
+    "B": {
+      "bg": "#5CE6FF",
+      "fg": "#141B30",
+      "textColor": "#5CE6FF"
+    },
+    "emphasis": {
+      "bg": "#1B445E",
+      "fg": "#44D67B",
+      "stroke": "#44D67B"
+    }
+  },
+  "motion": {
+    "fps": 30,
+    "spriteStepFps": 8,
+    "maxTiltDeg": 3.0,
+    "uniformRigidScale": true,
+    "transitions": {
+      "rotation": ["pixel-wipe", "battle-iris", "scroll-overworld", "dither-dissolve"],
+      "maxConsecutive": 2,
+      "minBigShotSeconds": 1.6
+    }
+  }
+}

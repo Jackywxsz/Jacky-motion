@@ -1,0 +1,44 @@
+{
+  "id": "paper-blue-sketch",
+  "name": "纸蓝手绘笔记",
+  "desc": "暖米白纤维笔记纸上的 Jacky 纸蓝钢笔手绘笔记全画布：深墨蓝钢笔逐笔描出 + 笔尖跟随、Jacky 品牌纸蓝 @标签 与底边细条、暖马克笔橙波浪批注、双层持续背景动效与 4 种笔记专属转场。",
+  "site": true,
+  "stageMode": "full-canvas",
+  "chrome": "none",
+  "swatches": ["paper", "ink", "blue", "orange", "sprout"],
+  "signature": [
+    {"id": "grow", "label": "钢笔逐笔描出与笔尖跟随", "why": "所有手绘框、引线、斜排线与手写字按确定性路径逐笔描出，钢笔尖/橙色马克笔实时跟随落笔。"},
+    {"id": "transition", "label": "四转场笔记自动轮换", "why": "往下读 scroll、右下卷角翻页 curl、推近穿过 zoom、纸蓝纸套白橡皮擦 erase 按切点轮换，同种不连 3 次。"},
+    {"id": "marker", "label": "蓝橙双色标记与橙色波浪线", "why": "品牌纸蓝 #0138C4 做 @标签与 A 词色块，暖橙 #F26419 做 B 词色块、波浪下划线与淡橙扫过带。"},
+    {"id": "stamp", "label": "清晰颗粒橡皮章", "why": "标题与结论用高可读颗粒粗圆章（dens 150–200）盖下并轻震屏，清晰不糊。"},
+    {"id": "parallax", "label": "双层持续笔记背景动效", "why": "页边铅笔灰涂鸦 0.4× 视差逐笔画出又淡去，叠加 192×108 纸页起伏暖灰光影缓漂。"},
+    {"id": "actor", "label": "手绘直融芽仔", "why": "零白边直融笔记纸配脚底手绘地面线（sketch-ground）或浅纸蓝微抖贴纸边（sketch-sticker）+ 动态像素面罩。"}
+  ],
+  "mosaic": ["grow", "stamp", "marker"],
+  "fonts": {
+    "hand": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+    "round": "\"Yuanti SC\", \"Hannotate SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+    "en": "\"Arial Rounded MT Bold\", \"Excalifont\", \"Hannotate SC\", \"PingFang SC\", sans-serif",
+    "ui": "\"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+    "latin": "Arial Rounded MT Bold"
+  },
+  "highlights": {
+    "A": {"name": "品牌纸蓝", "bg": "#0138C4", "fg": "#FFFFFF", "textColor": "#0138C4"},
+    "B": {"name": "暖马克笔橙", "bg": "#F26419", "fg": "#FFFFFF", "textColor": "#F26419"},
+    "emphasis": {"name": "橙色波浪下划线", "stroke": "#F26419", "highlight": "#FFE4CC", "fg": "#111B33"}
+  },
+  "transitions": {
+    "rotation": ["scroll", "curl", "zoom", "erase"],
+    "maxConsecutive": 2
+  },
+  "ip": {
+    "yazai": "styles/paper-blue-sketch/ip/yazai/style-ip.json"
+  },
+  "assets": {
+    "css": "styles/paper-blue-sketch/stage.css",
+    "engine": "styles/paper-blue-sketch/engine.js",
+    "template": "styles/paper-blue-sketch/template.html"
+  },
+  "music": "music/paper-blue/default.mp3",
+  "contrast": "gallery/site/skin-contrast.json"
+}

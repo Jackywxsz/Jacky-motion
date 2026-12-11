@@ -1,0 +1,138 @@
+/* 现代苹果/OS 界面波普拼贴全画布样式（仅在 body.style-os-pop-collage 下生效，不影响既有风格） */
+:root {
+  --osp-paper: #F7F8FA;
+  --osp-white: #FFFFFF;
+  --osp-ink: #11141C;
+  --osp-card-dark: #1C2333;
+  --osp-grid: #E4E7EF;
+  --osp-border: #D1D6E2;
+  --osp-blue: #007AFF;
+  --osp-blue-d: #0051B3;
+  --osp-blue-l: #E5F1FF;
+  --osp-orange: #FF6B2B;
+  --osp-orange-d: #CC4710;
+  --osp-orange-l: #FFF0E6;
+  --osp-green: #34C759;
+  --osp-red: #FF3B30;
+  --osp-sprout: #7AB826;
+  --osp-muted: #8E95A4;
+  --osp-shadow: rgba(17, 20, 28, 0.14);
+  --osp-font-display: -apple-system, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --osp-font-ui: -apple-system, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  --osp-font-mono: "SF Mono", "Menlo", "Monaco", monospace;
+  --canvas-w: 1920px;
+  --canvas-h: 1080px;
+  --sub-top: 908px;
+  --sub-h: 172px;
+  --safe-w: 1760px;
+}
+
+body.style-os-pop-collage,
+html:has(body.style-os-pop-collage) {
+  background: var(--osp-paper);
+}
+
+body.style-os-pop-collage #root {
+  background: var(--osp-paper);
+}
+
+body.style-os-pop-collage #cam-bg,
+body.style-os-pop-collage .dots,
+body.style-os-pop-collage .divider,
+body.style-os-pop-collage .column,
+body.style-os-pop-collage .grain {
+  display: none !important;
+}
+
+body.style-os-pop-collage .window {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+body.style-os-pop-collage #stage {
+  display: block;
+  width: var(--canvas-w, 1920px);
+  height: var(--canvas-h, 1080px);
+}
+
+/* 现代 OS 波普排版层级 */
+.osp-title {
+  font-family: var(--osp-font-display);
+  font-weight: 800;
+  font-size: 96px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--osp-ink);
+}
+
+.osp-heading {
+  font-family: var(--osp-font-display);
+  font-weight: 700;
+  font-size: 56px;
+  color: var(--osp-ink);
+}
+
+.osp-mono {
+  font-family: var(--osp-font-mono);
+  font-weight: 600;
+  font-size: 24px;
+  color: var(--osp-white);
+}
+
+.osp-pill-a {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--osp-blue);
+  color: var(--osp-white);
+}
+
+.osp-pill-b {
+  display: inline-block;
+  padding: 6px 18px;
+  border-radius: 999px;
+  background: var(--osp-orange);
+  color: var(--osp-white);
+}
+
+/* 底部清爽磨砂白半透字幕带（顶部极细灰线 + 底边 6px 苹果蓝细条） */
+body.style-os-pop-collage .caption-layer {
+  top: var(--sub-top, 908px);
+  height: var(--sub-h, 172px);
+  background: rgba(247, 248, 250, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-top: 1.5px solid var(--osp-grid);
+  border-bottom: 6px solid var(--osp-blue);
+}
+
+body.style-os-pop-collage .cap-pill {
+  max-width: var(--safe-w, 1760px);
+  padding: 12px 28px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--osp-ink);
+  font-family: var(--osp-font-display);
+  font-weight: 700;
+  font-size: 56px;
+  box-shadow: 0 8px 24px rgba(17, 20, 28, 0.08);
+}
+
+body.style-os-pop-collage .cap-pill .kw-a {
+  background: var(--osp-blue);
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 2px 14px;
+}
+
+body.style-os-pop-collage .cap-pill .kw-b {
+  background: var(--osp-orange);
+  color: #FFFFFF;
+  border-radius: 12px;
+  padding: 2px 14px;
+}
