@@ -1,0 +1,43 @@
+{
+  "id": "os-pop-collage",
+  "name": "现代 OS 波普拼贴",
+  "desc": "干净现代 Mac 点阵主屏 + 顶部 macOS 菜单栏 + 3D 银白铝合金妙控键盘互动前舞台：红黄绿交通灯 Mac 应用窗、⌘ Space Spotlight 搜索条、Figma 蓝选区框、iMessage 对话气泡、芽仔站键盘蹦跳踩键与 4 种 OS 专属转场。",
+  "site": true,
+  "stageMode": "full-canvas",
+  "chrome": "none",
+  "swatches": ["paper", "ink", "blue", "orange", "green"],
+  "signature": [
+    {"id": "parallax", "label": "Mac 点阵主屏与 3D 妙控键盘", "why": "柔和浅冷灰 24px Figma 点阵主屏配顶部 macOS 菜单栏（保留日历底可选）+ 底部 3D 银白铝合金妙控键盘踩键发光波纹前舞台。"},
+    {"id": "focus", "label": "Figma 蓝选区与 Mac 交通灯窗", "why": "现代 macOS 三圆点交通灯应用窗与 ⌘ Space Spotlight 搜索条，叠加苹果蓝 #007AFF Figma 选区框与八锚点句柄。"},
+    {"id": "mark", "label": "iMessage 弹入气泡", "why": "带经典尾尖的苹果蓝/iMessage 绿/活力橙实心气泡弹性弹出，支持三点正在输入呼吸动画。"},
+    {"id": "elev", "label": "像素马赛克与 iOS 小组件卡", "why": "高清圆角白/深石板灰小组件卡片配多层柔影与大颗粒像素马赛克破壁衬底，形成界面 × 像素视觉记忆点。"},
+    {"id": "transition", "label": "四转场 OS 界面轮换", "why": "spring-zoom 图标放大、sheet-slide 底部抽屉上拉、select-wipe 选框拉满、keyboard-flip 透视翻页自动轮换，同种不连 3 次。"},
+    {"id": "actor", "label": "3D 键盘互动芽仔", "why": "mode: 'keyboard' 双脚稳踩 3D 键盘带柔和脚影并随节拍蹦跳踩亮按键，同时保留 ios-widget、figma-select 与 P6_peek_widget 扒窗顶。"}
+  ],
+  "mosaic": ["focus", "elev", "parallax"],
+  "fonts": {
+    "display": "\"-apple-system\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", \"Helvetica Neue\", sans-serif",
+    "ui": "\"-apple-system\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+    "mono": "\"SF Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace",
+    "latin": "SF Pro Display"
+  },
+  "highlights": {
+    "A": {"name": "苹果系统蓝", "bg": "#007AFF", "fg": "#FFFFFF", "textColor": "#007AFF"},
+    "B": {"name": "波普活力橙", "bg": "#FF6B2B", "fg": "#FFFFFF", "textColor": "#FF6B2B"},
+    "emphasis": {"name": "圆角蓝底高亮", "bg": "#E5F1FF", "fg": "#0051B3", "stroke": "#007AFF"}
+  },
+  "transitions": {
+    "rotation": ["spring-zoom", "sheet-slide", "select-wipe", "keyboard-flip"],
+    "maxConsecutive": 2
+  },
+  "ip": {
+    "yazai": "styles/os-pop-collage/ip/yazai/style-ip.json"
+  },
+  "assets": {
+    "css": "styles/os-pop-collage/stage.css",
+    "engine": "styles/os-pop-collage/engine.js",
+    "template": "styles/os-pop-collage/template.html"
+  },
+  "music": "music/paper-blue/default.mp3",
+  "contrast": "gallery/site/skin-contrast.json"
+}

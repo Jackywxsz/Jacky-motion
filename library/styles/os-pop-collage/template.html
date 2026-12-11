@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>现代 OS 波普拼贴 × 全画布模板 · Mac 主屏与 3D 键盘模板</title>
+  <link rel="stylesheet" href="../../public/fonts/fonts.css">
+  <link rel="stylesheet" href="stage.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F6F7FB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    #stage {
+      display: block;
+      width: var(--canvas-w, 1920px);
+      height: var(--canvas-h, 1080px);
+    }
+  </style>
+</head>
+<body class="style-os-pop-collage">
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <!--
+    复制到新项目后：
+    1) 保留 ../_shared/format.js 与 engine.js（或拷入项目目录并调整 script 路径）
+    2) 默认 bgMode: 'mac-canvas'（干净现代 Mac 点阵主屏 + 顶部 macOS 菜单栏）；如需旧版日历底可设 bgMode: 'calendar'
+    3) 芽仔支持 mode: 'keyboard'（3D 键盘前舞台蹦跳踩键 + 脚底柔影）、'ios-widget'、'figma-select' 与 'peek'（P6_peek_widget 扒窗顶）
+    4) 静帧、确定性与共享音频管线成片：
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio h --stills 1.6,4.5,7.6 --outdir review/stills
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio v34 --stills 1.6,4.5,7.6 --outdir review/stills
+       node "$SK/library/tools/render-papercut.mjs" index.html --ratio h --check-determinism
+  -->
+  <script src="../_shared/format.js"></script>
+  <script src="../_shared/character-slot.js"></script>
+  <script src="engine.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const OS = window.OS_POP_COLLAGE;
+    if (!OS) throw new Error('未加载 OS_POP_COLLAGE（请确认 engine.js 路径正确）');
+    const FMT = window.JACKY_FORMAT || OS;
+
+    const STAGE_EL = document.getElementById('stage');
+    const PRESET = FMT.applyPageFormat(FMT.resolvePageFormat(), STAGE_EL);
+    const RATIO = PRESET.id;
+    const W = PRESET.w;
+    const H = PRESET.h;
+    const SUB_TOP = PRESET.subTop;
+    const SAFE_BOX = PRESET.safe;
+    const FOCAL = PRESET.focal;
+    const NOSUB = /[?&]nosub=1/.test(location.search);
+
+    const C = OS.PALETTE;
+    const clamp = OS.clamp;
+    const lerp = OS.lerp;
+    const P = OS.P;
+    const disp = OS.disp;
+    const ui = OS.ui;
+    const mono = OS.mono;
+
+    const CONFIG = window.OS_POP_CONFIG || {
+      bgMode: 'mac-canvas',
+      characterMode: 'neutral',
+      customBase: 'ip/custom',
+      usedPoses: [
+        'stand',
+        'P1_point_card',
+        'P2_tap_key',
+        'P3_thinking_doubt',
+        'P4_idea_aha',
+        'P5_approve_thumb',
+        'P6_peek_widget',
+      ],
+      year: '2026',
+      month: 'September',
+      eyebrow: 'MAC STAGE · 2026',
+      title: '把 Mac 桌面变成知识舞台',
+    };
+    const CHAR_SLOT = window.JACKY_CHARACTER_SLOT || null;
+    const REQUESTED_CHAR_MODE = CHAR_SLOT
+      ? CHAR_SLOT.resolveCharacterMode({config: CONFIG, strict: false})
+      : (CONFIG.characterMode || 'yazai');
+
+    // 内嵌完整 7 姿势透明芽仔 manifest（与 library/styles/os-pop-collage/ip/yazai/style-ip.json 同步）
+    const YAZAI_MANIFEST = window.YAZAI_STYLE_IP || {
+      style: 'os-pop-collage',
+      ip: 'yazai',
+      mode: 'sprite-visor',
+      grade: 'pop',
+      edgeStyle: 'figma-select',
+      defaultPose: 'stand',
+      stepFps: 30,
+      facePalette: {
+        e: '#5EF2D6', m: '#FFFFFF', p: '#FF6B2B', b: '#007AFF',
+        d: '#FF6B2B', g: '#5EF2D6', s: '#FFFFFF', k: '#11141C',
+      },
+      faceGlow: false,
+      poses: {
+        stand: {
+          src: 'stand.png', width: 420, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.0381, y: 0.0241, w: 0.9238, h: 0.9552},
+          visor: {x: 0.2283, y: 0.236, w: 0.4253, h: 0.2258, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.149, y: 0.6737}, handR: {x: 0.851, y: 0.6737}},
+        },
+        P1_point_card: {
+          src: 'P1_point_card.png', width: 427, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.0375, y: 0.0241, w: 0.9251, h: 0.9552},
+          visor: {x: 0.2074, y: 0.2374, w: 0.4165, h: 0.2246, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.1485, y: 0.6737}, handR: {x: 0.8515, y: 0.6737}},
+        },
+        P2_tap_key: {
+          src: 'P2_tap_key.png', width: 400, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.04, y: 0.0241, w: 0.92, h: 0.9552},
+          visor: {x: 0.1916, y: 0.2361, w: 0.4446, h: 0.2258, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.1504, y: 0.6737}, handR: {x: 0.8496, y: 0.6737}},
+        },
+        P3_thinking_doubt: {
+          src: 'P3_thinking_doubt.png', width: 335, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.0478, y: 0.0241, w: 0.9045, h: 0.9552},
+          visor: {x: 0.2229, y: 0.2333, w: 0.5309, h: 0.2258, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.1563, y: 0.6737}, handR: {x: 0.8437, y: 0.6737}},
+        },
+        P4_idea_aha: {
+          src: 'P4_idea_aha.png', width: 410, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.039, y: 0.0241, w: 0.922, h: 0.9552},
+          visor: {x: 0.2095, y: 0.2373, w: 0.4357, h: 0.2246, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.1497, y: 0.6737}, handR: {x: 0.8503, y: 0.6737}},
+        },
+        P5_approve_thumb: {
+          src: 'P5_approve_thumb.png', width: 422, height: 580, refH: 554, edgeStyle: 'figma-select',
+          contentBox: {x: 0.0379, y: 0.0241, w: 0.9242, h: 0.9552},
+          visor: {x: 0.2261, y: 0.236, w: 0.4214, h: 0.2258, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9411}, headTop: {x: 0.5, y: 0.0623}, handL: {x: 0.1488, y: 0.6737}, handR: {x: 0.8512, y: 0.6737}},
+        },
+        P6_peek_widget: {
+          src: 'P6_peek_widget.png', width: 375, height: 431, refH: 419, edgeStyle: 'figma-select', peek: true,
+          contentBox: {x: 0.0213, y: 0.0186, w: 0.9573, h: 0.9722},
+          visor: {x: 0.2551, y: 0.3007, w: 0.4742, h: 0.297, rot: 0},
+          anchors: {foot: {x: 0.5, y: 0.9165}, headTop: {x: 0.5, y: 0.0574}, handL: {x: 0.1362, y: 0.6796}, handR: {x: 0.8638, y: 0.6796}, ledge: {x: 0.5, y: 0.9165}},
+        },
+      },
+    };
+
+    // 默认 3 镜示范时间线（Mac 点阵主屏 + macOS 交通灯窗 + Spotlight 搜索条 + 3D 键盘芽仔蹦跳踩键 + P6_peek_widget 扒窗顶）
+    const TL = window.TL || {
+      title: CONFIG.title || '把 Mac 桌面变成知识舞台',
+      ratio: RATIO,
+      duration: 9.0,
+      fps: 30,
+      size: [W, H],
+      highlights: [
+        {text: 'OS 波普', role: 'A'},
+        {text: '核心拆解', role: 'B'},
+      ],
+      emphasis: ['Mac 窗口', '妙控键盘', '一屏看懂'],
+      sfx: [
+        {at: 0.25, kind: 'pop'},
+        {at: 0.95, kind: 'tick'},
+        {at: 1.55, kind: 'ding'},
+        {at: 3.00, kind: 'swish'},
+        {at: 3.65, kind: 'pop'},
+        {at: 4.50, kind: 'tick'},
+        {at: 6.00, kind: 'whoosh'},
+        {at: 6.80, kind: 'ding'},
+      ],
+      shots: [
+        {id: 'S1', start: 0.0, end: 3.0, title: 'Mac 主屏 × 键盘互动舞台', appName: 'Workspace', transition: 'spring-zoom'},
+        {id: 'S2', start: 3.0, end: 6.0, title: '高频互动与气泡拆解', appName: 'Workflow', transition: 'sheet-slide'},
+        {id: 'S3', start: 6.0, end: 9.0, title: '选框锁定最终结论', appName: 'Ship', transition: 'select-wipe'},
+      ],
+      marks: {
+        OS波普: 0.35,
+        Mac窗口: 0.90,
+        核心拆解: 3.45,
+        妙控键盘: 4.30,
+        一屏看懂: 6.75,
+      },
+      cues: [
+        {id: 1, show: 0.05, hide: 3.00, text: REQUESTED_CHAR_MODE === 'yazai' ? '用 OS 波普 Mac 窗口 讲干货，芽仔踩亮 妙控键盘 超灵动' : '用 OS 波普 Mac 窗口 讲干货，点亮 妙控键盘 超灵动'},
+        {id: 2, show: 3.00, hide: 6.00, text: '对话气泡配 Spotlight 搜索，核心拆解 更像在用真系统'},
+        {id: 3, show: 6.00, hide: 8.95, text: REQUESTED_CHAR_MODE === 'yazai' ? '最后用 OS 波普 结论窗收尾，芽仔探头让重点 一屏看懂' : '最后用 OS 波普 结论窗收尾，核心重点 一屏看懂'},
+      ],
+    };
+
+    if (typeof TL.cueAt !== 'function') {
+      TL.cueAt = (t) => (TL.cues || []).find((c) => t >= c.show && t < c.hide) || null;
+    }
+
+    window.TL = TL;
+    window.NOSUB = NOSUB;
+    window.DURATION = TL.duration;
+    window.RATIO = RATIO;
+    window.CANVAS_W = W;
+    window.CANVAS_H = H;
+    window.SUB_TOP = SUB_TOP;
+    window.SAFE_BOX = SAFE_BOX;
+    window.ready = false;
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('图片加载失败：' + src));
+        img.src = src;
+      });
+    }
+
+    function drawTrendArrow(ctx, x, y, size, p) {
+      if (p <= 0.01) return;
+      const s = size * OS.outBack(p, 1.4);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = '#5EF2D6';
+      ctx.lineWidth = Math.max(6, s * 0.14);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = 'rgba(94, 242, 214, 0.48)';
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.42, s * 0.38);
+      ctx.quadraticCurveTo(s * 0.08, s * 0.24, s * 0.28, -s * 0.34);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s * 0.02, -s * 0.28);
+      ctx.lineTo(s * 0.28, -s * 0.36);
+      ctx.lineTo(s * 0.38, -s * 0.08);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    async function init() {
+      const cueTexts = (TL.cues || []).map((c) => c.text).join('');
+      await OS.preloadFonts(cueTexts + (TL.title || '') + 'OS波普拼贴Mac窗口妙控键盘核心拆解选题起飞文件编辑视图一屏看懂');
+
+      const stage = OS.createStage(STAGE_EL, {preset: PRESET});
+      const ctx = stage.ctx;
+      const cuts = OS.planTransitions(TL.shots || []);
+
+      const poseNames = Array.isArray(CONFIG.usedPoses) ? CONFIG.usedPoses : ['stand'];
+      const charBundle = CHAR_SLOT
+        ? await CHAR_SLOT.loadCharacterAssets({
+            mode: REQUESTED_CHAR_MODE,
+            baseDir: CONFIG.customBase || 'ip/custom',
+            customBaseDir: CONFIG.customBase || 'ip/custom',
+            usedPoses: poseNames,
+            manifest: YAZAI_MANIFEST,
+            loadImage,
+          })
+        : {mode: REQUESTED_CHAR_MODE, effectiveMode: REQUESTED_CHAR_MODE, imgs: {}};
+      const ACTIVE_CHAR_MODE = charBundle.effectiveMode;
+      const yazaiImgs = charBundle.imgs;
+      window.CHARACTER_MODE = ACTIVE_CHAR_MODE;
+
+      function drawYazai(poseId, x, y, opts = {}) {
+        if (ACTIVE_CHAR_MODE === 'none') return false;
+        const img = yazaiImgs[poseId] || yazaiImgs.stand || null;
+        const cfg = (YAZAI_MANIFEST.poses && YAZAI_MANIFEST.poses[poseId]) || null;
+        if (ACTIVE_CHAR_MODE === 'yazai' && (!img || !cfg)) return false;
+        const res = stage.yazai(img, cfg, x, y, {...opts, pose: poseId, characterMode: ACTIVE_CHAR_MODE});
+        return res ? res.drawn !== false : true;
+      }
+
+      const IS_V34 = RATIO === 'v34';
+      const IS_H43 = RATIO === 'h43';
+      const CX = W * 0.5;
+
+      // 每个镜头声明 2–4 个语义功能大键（semanticKeys）+ 踩键触发主屏联动光路（triggers）
+      function getKeyboardSpecForShot(shotIdx) {
+        if (shotIdx === 0) {
+          const targetHero = IS_V34
+            ? {x: CX, y: 388}
+            : {x: IS_H43 ? 470 : 642, y: 360};
+          const targetArrow = IS_V34
+            ? {x: CX + 190, y: 384}
+            : {x: IS_H43 ? 682 : 924, y: 358};
+          return {
+            semanticKeys: [
+              {id: 'capture', label: '⌘ 捕获', color: C.blue},
+              {id: 'voice', label: '🎙 口喷', color: C.orange},
+              {id: 'launch', label: '⚡ 起飞', color: C.orange, primary: true},
+            ],
+            triggers: [
+              {at: 0.95, keyId: 'capture', label: '⌘ 捕获', color: C.blue, target: targetHero, sourceSide: 'left', capsuleSide: 'left', holdDur: 0.80},
+              {at: 1.55, keyId: 'launch', label: '⚡ 起飞', color: C.orange, target: targetArrow, sourceSide: 'left', capsuleSide: 'left', holdDur: 1.25},
+            ],
+          };
+        }
+        if (shotIdx === 1) {
+          const targetStep = IS_V34
+            ? {x: CX, y: 640}
+            : {x: IS_H43 ? 1050 : 1380, y: 394};
+          return {
+            semanticKeys: [
+              {id: 'pain', label: '? 痛点', color: C.blue},
+              {id: 'split', label: '⌘ 拆解', color: C.orange},
+              {id: 'next', label: '→ 下一步', color: C.green},
+            ],
+            triggers: [
+              {at: 3.65, keyId: 'split', label: '⌘ 拆解', color: C.orange, target: targetStep, holdDur: 0.85},
+              {at: 4.50, keyId: 'next', label: '→ 下一步', color: C.green, target: {x: targetStep.x, y: targetStep.y + 92}, holdDur: 1.15},
+            ],
+          };
+        }
+        return {
+          semanticKeys: [
+            {id: 'summary', label: '⌘ 结论', color: C.blue},
+            {id: 'archive', label: '✓ 归档', color: C.green},
+            {id: 'confirm', label: '↵ 确认', color: C.green, primary: true},
+          ],
+          triggers: [
+            {at: 6.80, keyId: 'confirm', label: '↵ 确认', color: C.green, target: {x: CX, y: IS_V34 ? 578 : 426}, latch: true},
+          ],
+        };
+      }
+
+      function drawShot1(t, localT) {
+        if (IS_V34) {
+          // 竖版 3:4：顶部 Spotlight 搜索条 + 中央暗色 macOS 交通灯应用窗 + 左下蓝气泡 + 3D 键盘上蹦跳踩键的芽仔
+          const spW = 824, spH = 62;
+          const spX = Math.round(CX - spW * 0.5), spY = 62;
+          stage.drawSpotlightBar({x: spX, y: spY, w: spW, h: spH}, {
+            text: 'Mac 桌面 × 3D 妙控键盘舞台',
+            typeProgress: P(localT, 0.10, 0.95),
+            progress: P(localT, 0.02, 0.32),
+            shortcut: '⌘ Space',
+            t,
+          });
+
+          const winW = 824, winH = 408;
+          const winX = Math.round(CX - winW * 0.5), winY = 180;
+          stage.drawMosaicPatch(winX - 18, winY - 14, 192, 134, {
+            cellSize: 22, variant: 'pop', seed: 109, radius: 24, stepped: true, progress: P(localT, 0.06, 0.42),
+          });
+          stage.drawMacWindow({x: winX, y: winY, w: winW, h: winH}, {
+            theme: 'dark',
+            title: 'Workspace — 选题起飞',
+            badge: 'MAC STAGE',
+            radius: 26,
+            progress: P(localT, 0.04, 0.36),
+          });
+
+          const titleP = P(localT, 0.22, 0.34);
+          if (titleP > 0.01) {
+            ctx.save();
+            ctx.globalAlpha = clamp(titleP * 2.5, 0, 1);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = disp(92, 800);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('选题起飞', CX - 42, winY + 208);
+            drawTrendArrow(ctx, CX + 190, winY + 204, 82, P(localT, 0.40, 0.34));
+
+            ctx.fillStyle = 'rgba(229, 241, 255, 0.86)';
+            ctx.font = ui(31, 600);
+            ctx.fillText('干净 Mac 点阵主屏 × 3D 妙控键盘互动舞台', CX, winY + 314);
+            ctx.restore();
+          }
+
+          stage.drawSelectionBox({x: winX - 10, y: winY - 10, w: winW + 20, h: winH + 20}, {
+            progress: P(localT, 0.38, 0.50),
+            rotateHandle: false,
+            label: 'Mac_Hero_Window',
+            badgeText: `${winW} × ${winH}`,
+          });
+
+          // 左侧 iMessage 蓝气泡（位于 Mac 窗与 3D 键盘之间，与右侧键盘芽仔互不遮挡）
+          stage.drawBubble(108, 654, '踩亮按键，\n界面立刻响应！', {
+            variant: 'blue',
+            tail: 'bl',
+            fontSize: 34,
+            padX: 26,
+            padY: 16,
+            progress: P(localT, 0.52, 0.38),
+          });
+
+          // 底部 3D 键盘互动前舞台：芽仔 P2_tap_key 抛物线起跳踩中语义功能键（严格等比 scaleX===scaleY）
+          const kbSpec = getKeyboardSpecForShot(0);
+          const jmp = stage.evalYazaiTriggerJump(t, kbSpec.triggers, kbSpec, {startKeyId: 'capture', bounceAmp: 40});
+          drawYazai('P2_tap_key', jmp.x, jmp.y, {
+            mode: 'keyboard',
+            anchor: 'foot',
+            h: 316,
+            face: t >= 1.55 ? 'star' : 'happy',
+            t,
+            enterAt: 0.16,
+            hopState: jmp,
+            impactColor: jmp.color,
+          });
+          return;
+        }
+
+        // 横版 h (16:9) / h43 (4:3)：左侧 Spotlight + 现代暗色 Mac 应用窗 + 蓝气泡；右侧 3D 键盘上蹦跳踩键的芽仔
+        const winW = IS_H43 ? 710 : 940;
+        const winH = IS_H43 ? 316 : 352;
+        const winX = IS_H43 ? 114 : 172;
+        const spY = 58;
+        const spH = 62;
+        const winY = 176;
+
+        stage.drawSpotlightBar({x: winX, y: spY, w: winW, h: spH}, {
+          text: 'Mac 点阵主屏 × 3D 妙控键盘前舞台',
+          typeProgress: P(localT, 0.10, 0.95),
+          progress: P(localT, 0.02, 0.32),
+          shortcut: '⌘ Space',
+          t,
+        });
+
+        stage.drawMosaicPatch(winX - 24, winY - 18, 210, 152, {
+          cellSize: 22, variant: 'pop', seed: 109, radius: 24, stepped: true, progress: P(localT, 0.06, 0.40),
+        });
+        stage.drawMacWindow({x: winX, y: winY, w: winW, h: winH}, {
+          theme: 'dark',
+          title: 'Workspace — 选题起飞',
+          badge: 'MAC STAGE',
+          radius: 26,
+          progress: P(localT, 0.04, 0.36),
+        });
+
+        const tP = P(localT, 0.14, 0.34);
+        if (tP > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = clamp(tP * 2.5, 0, 1);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = disp(IS_H43 ? 86 : 106, 800);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('选题起飞', winX + winW * 0.43, winY + winH * 0.54);
+          drawTrendArrow(ctx, winX + winW * 0.80, winY + winH * 0.52, IS_H43 ? 80 : 96, P(localT, 0.34, 0.34));
+
+          ctx.fillStyle = 'rgba(229, 241, 255, 0.86)';
+          ctx.font = ui(IS_H43 ? 27 : 32, 600);
+          ctx.fillText('现代 Mac 应用窗 · Spotlight 搜索 · 键盘踩键联动', winX + winW * 0.5, winY + winH * 0.80);
+          ctx.restore();
+        }
+
+        stage.drawSelectionBox({x: winX - 10, y: winY - 10, w: winW + 20, h: winH + 20}, {
+          progress: P(localT, 0.32, 0.48),
+          rotateHandle: false,
+          label: 'Mac_Hero_Window',
+          badgeText: `${winW} × ${winH}`,
+        });
+
+        stage.drawBubble(
+          winX + 8,
+          winY + winH + 34,
+          ACTIVE_CHAR_MODE === 'yazai'
+            ? (IS_H43 ? 'Mac 主屏演示，芽仔踩键互动！' : '干净 Mac 主屏做演示，芽仔踩键真互动！')
+            : (IS_H43 ? 'Mac 主屏演示，键盘联动互动！' : '干净 Mac 主屏做演示，键盘联动真互动！'),
+          {
+            variant: 'blue',
+            tail: 'bl',
+            fontSize: IS_H43 ? 28 : 34,
+            padX: IS_H43 ? 22 : 26,
+            padY: 15,
+            progress: P(localT, 0.50, 0.38),
+          },
+        );
+
+        // 右侧 3D 键盘互动前舞台：芽仔 P2_tap_key 抛物线起跳踩中语义功能键（严格等比 scaleX===scaleY）
+        const kbSpec = getKeyboardSpecForShot(0);
+        const jmp = stage.evalYazaiTriggerJump(t, kbSpec.triggers, kbSpec, {startKeyId: 'voice', bounceAmp: 44});
+        drawYazai('P2_tap_key', jmp.x, jmp.y, {
+          mode: 'keyboard',
+          anchor: 'foot',
+          h: IS_H43 ? 344 : 388,
+          face: t >= 1.55 ? 'star' : 'happy',
+          t,
+          enterAt: 0.16,
+          hopState: jmp,
+          impactColor: jmp.color,
+        });
+      }
+
+      function drawShot2(t, localT) {
+        // 纯 OS 界面镜头（无芽仔，零连续出场）：Spotlight + iMessage 气泡 + 亮色 macOS 应用窗口
+        if (IS_V34) {
+          stage.drawSpotlightBar({x: 96, y: 68, w: 888, h: 64}, {
+            text: 'Workflow · 3 步系统化拆解',
+            typeProgress: P(localT, 0.08, 0.85),
+            progress: P(localT, 0.02, 0.30),
+            shortcut: '⌘ K',
+            t,
+          });
+          stage.drawBubble(92, 174, '怎么让知识口播有产品质感？', {
+            variant: 'blue', tail: 'bl', fontSize: 36, progress: P(localT, 0.12, 0.34),
+          });
+          stage.drawBubble(W - 610, 290, '把真实 macOS 界面变成舞台！', {
+            variant: 'orange', tail: 'br', fontSize: 36, width: 516, align: 'center', progress: P(localT, 0.38, 0.36),
+          });
+
+          const cW = 860, cH = 420;
+          const cX = Math.round(CX - cW * 0.5), cY = 428;
+          stage.drawMosaicPatch(cX + cW - 180, cY - 22, 204, 146, {
+            cellSize: 22, variant: 'pop', seed: 204, radius: 24, progress: P(localT, 0.24, 0.42),
+          });
+          stage.drawMacWindow({x: cX, y: cY, w: cW, h: cH}, {
+            theme: 'light',
+            title: 'Workflow — 3 步拆解',
+            badge: '3 STEPS',
+            radius: 26,
+            progress: P(localT, 0.18, 0.38),
+          });
+
+          const rows = [
+            {num: '01', text: 'Mac 点阵主屏彻底去杂讯', col: C.blue},
+            {num: '02', text: '交通灯应用窗 + Spotlight 搜索', col: C.orange},
+            {num: '03', text: '3D 妙控键盘前舞台踩键联动', col: C.green},
+          ];
+          rows.forEach((row, idx) => {
+            const rp = P(localT, 0.42 + idx * 0.22, 0.32);
+            if (rp <= 0.01) return;
+            const ry = cY + 124 + idx * 96;
+            ctx.save();
+            ctx.globalAlpha = clamp(rp * 2.5, 0, 1);
+            ctx.fillStyle = row.col;
+            OS.addRoundRectPath(ctx, cX + 36, ry - 26, 66, 52, 14);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = mono(24, 700);
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(row.num, cX + 69, ry);
+
+            ctx.fillStyle = C.ink;
+            ctx.font = disp(36, 700);
+            ctx.textAlign = 'left';
+            ctx.fillText(row.text, cX + 122, ry + 1);
+            ctx.restore();
+          });
+          return;
+        }
+
+        const lx = IS_H43 ? 114 : 184;
+        stage.drawSpotlightBar({x: lx, y: 66, w: IS_H43 ? 1212 : 1552, h: 64}, {
+          text: 'Workflow · 用真实 Mac 界面做高质感拆解',
+          typeProgress: P(localT, 0.08, 0.90),
+          progress: P(localT, 0.02, 0.30),
+          shortcut: '⌘ K',
+          t,
+        });
+
+        stage.drawBubble(lx, 178, '怎么让口播更有产品感？', {
+          variant: 'blue', tail: 'bl', fontSize: IS_H43 ? 34 : 38, progress: P(localT, 0.10, 0.34),
+        });
+        stage.drawBubble(lx + (IS_H43 ? 64 : 102), 308, '干净 Mac 主屏配核心拆解！', {
+          variant: 'orange', tail: 'br', fontSize: IS_H43 ? 34 : 38, progress: P(localT, 0.36, 0.36),
+        });
+        stage.drawBubble(lx, 442, '应用窗弹出、选框锁定、键盘亮灯', {
+          variant: 'green', tail: 'bl', fontSize: IS_H43 ? 30 : 34, progress: P(localT, 0.62, 0.36),
+        });
+
+        const cW = IS_H43 ? 540 : 710;
+        const cH = 440;
+        const cX = IS_H43 ? W - cW - 114 : W - cW - 184;
+        const cY = 174;
+        stage.drawMosaicPatch(cX + cW - 144, cY - 22, 168, 144, {
+          cellSize: 22, variant: 'pop', seed: 205, radius: 24, progress: P(localT, 0.22, 0.40),
+        });
+        stage.drawMacWindow({x: cX, y: cY, w: cW, h: cH}, {
+          theme: 'light',
+          title: 'OS System — 3 要点',
+          badge: 'CLEAN UI',
+          radius: 26,
+          progress: P(localT, 0.16, 0.38),
+        });
+
+        const rows = [
+          {num: '01', text: 'Mac 点阵底 + 顶部菜单栏', col: C.blue},
+          {num: '02', text: '交通灯应用窗清晰分区', col: C.orange},
+          {num: '03', text: '3D 妙控键盘踩键波纹反馈', col: C.green},
+        ];
+        rows.forEach((row, idx) => {
+          const rp = P(localT, 0.42 + idx * 0.22, 0.32);
+          if (rp <= 0.01) return;
+          const ry = cY + 132 + idx * 102;
+          ctx.save();
+          ctx.globalAlpha = clamp(rp * 2.5, 0, 1);
+          ctx.fillStyle = row.col;
+          OS.addRoundRectPath(ctx, cX + 34, ry - 25, 64, 50, 14);
+          ctx.fill();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = mono(24, 700);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(row.num, cX + 66, ry);
+
+          ctx.fillStyle = C.ink;
+          ctx.font = disp(IS_H43 ? 31 : 38, 700);
+          ctx.textAlign = 'left';
+          ctx.fillText(row.text, cX + 116, ry + 1);
+          ctx.restore();
+        });
+      }
+
+      function drawShot3(t, localT) {
+        // 收尾镜：居中暗色 Mac 结论窗 + P6_peek_widget 双爪紧扒 Mac 窗顶边（零悬浮）+ 绿气泡
+        const cardW = IS_V34 ? 860 : (IS_H43 ? 980 : 1180);
+        const cardH = IS_V34 ? 420 : 344;
+        const cardX = Math.round(CX - cardW * 0.5);
+        const cardY = IS_V34 ? 368 : 254;
+
+        stage.drawMosaicPatch(cardX - 28, cardY - 22, 224, 164, {
+          cellSize: 24, variant: 'pop', seed: 309, radius: 26, stepped: true, progress: P(localT, 0.08, 0.40),
+        });
+        stage.drawMosaicPatch(cardX + cardW - 196, cardY + cardH - 134, 224, 158, {
+          cellSize: 24, variant: 'pop', seed: 317, radius: 26, stepped: true, progress: P(localT, 0.14, 0.40),
+        });
+
+        stage.drawMacWindow({x: cardX, y: cardY, w: cardW, h: cardH}, {
+          theme: 'dark',
+          title: 'Final Takeaway — 结论锁定',
+          badge: 'READY TO SHIP',
+          radius: 28,
+          progress: P(localT, 0.04, 0.36),
+        });
+
+        const txtP = P(localT, 0.22, 0.34);
+        if (txtP > 0.01) {
+          ctx.save();
+          ctx.globalAlpha = clamp(txtP * 2.5, 0, 1);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = disp(IS_V34 ? 72 : (IS_H43 ? 76 : 92), 800);
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('重点结论 · 一屏看懂', CX, cardY + cardH * 0.50);
+
+          ctx.fillStyle = 'rgba(229, 241, 255, 0.86)';
+          ctx.font = ui(IS_V34 ? 32 : 34, 600);
+          ctx.fillText('干净 Mac 点阵主屏 × 交通灯应用窗 × 3D 键盘互动舞台', CX, cardY + cardH * 0.76);
+          ctx.restore();
+        }
+
+        stage.drawSelectionBox({x: cardX - 10, y: cardY - 10, w: cardW + 20, h: cardH + 20}, {
+          progress: P(localT, 0.34, 0.48),
+          rotateHandle: false,
+          label: 'Conclusion_Locked',
+          badgeText: `${cardW} × ${cardH}`,
+        });
+
+        // P6_peek_widget 双爪紧扒 Mac 窗口顶边（peek 模式零悬浮）
+        drawYazai('P6_peek_widget', IS_V34 ? CX + 190 : cardX + cardW - 210, cardY, {
+          anchor: 'ledge',
+          h: IS_V34 ? 224 : 216,
+          face: 'happy',
+          t,
+          enterAt: 6.24,
+          fusion: 'peek',
+        });
+
+        stage.drawBubble(
+          IS_V34 ? cardX : cardX + 24,
+          cardY + cardH + (IS_V34 ? 46 : 24),
+          '✓ 已锁定 · 直接出片',
+          {
+            variant: 'green',
+            tail: 'bl',
+            fontSize: 34,
+            padX: 26,
+            padY: 14,
+            progress: P(localT, 0.58, 0.34),
+          },
+        );
+      }
+
+      const apiHelpers = {stage, ctx, C, OS, TL, PRESET, RATIO, W, H, SUB_TOP, SAFE_BOX, FOCAL, cuts, drawYazai, yazaiImgs, YAZAI_MANIFEST};
+
+      // 层次：Mac 点阵主屏 + 顶部菜单栏（可选日历底）→ 3D 铝合金妙控键盘 → 景深外缘 App 图标 → 当前镜前景组件与芽仔 → OS 专属转场 → 底部磨砂白字幕带
+      window.seek = function seek(rawT) {
+        const t = clamp(Number(rawT) || 0, 0, TL.duration);
+        stage.resetCtx();
+
+        const shotIdx = OS.activeShotIndex(t, TL.shots || []);
+        const shot = (TL.shots && TL.shots[shotIdx]) || {start: 0, appName: 'Workspace'};
+        const localT = Math.max(0, t - (shot.start || 0));
+        const tx = OS.getTransitionTransform(t, cuts, W, H);
+
+        const kbSpec = getKeyboardSpecForShot(shotIdx);
+        stage.renderStageBackdrop(t, {
+          bgMode: CONFIG.bgMode || 'mac-canvas',
+          mac: {
+            appName: shot.appName || shot.month || 'Workspace',
+            clock: ['09:41', '09:42', '09:43'][shotIdx] || '09:41',
+          },
+          calendar: {
+            year: CONFIG.year || '2026',
+            month: shot.month || CONFIG.month || 'September',
+          },
+          keyboard: {
+            ...kbSpec,
+            deferLinks: true,
+          },
+        });
+
+        ctx.save();
+        if (tx.scaleX !== 1 || tx.scaleY !== 1 || tx.alpha !== 1) {
+          ctx.globalAlpha = tx.alpha;
+          ctx.translate(FOCAL.x, FOCAL.y);
+          ctx.scale(tx.scaleX, tx.scaleY);
+          ctx.translate(-FOCAL.x, -FOCAL.y);
+        }
+        if (typeof window.OS_POP_RENDER_SCENE === 'function') {
+          window.OS_POP_RENDER_SCENE(ctx, t, apiHelpers);
+        } else if (shotIdx === 0) {
+          drawShot1(t, localT);
+        } else if (shotIdx === 1) {
+          drawShot2(t, localT);
+        } else {
+          drawShot3(t, localT);
+        }
+        stage.renderKeyboardTriggers(t, kbSpec);
+        ctx.restore();
+
+        stage.renderTransitions(t, cuts);
+        stage.renderSubtitle(t, TL, {nosub: NOSUB});
+      };
+
+      window.ready = true;
+      window.seek(0);
+    }
+
+    init().catch((err) => {
+      console.error('[os-pop-collage-template] init failed:', err);
+      throw err;
+    });
+  })();
+  </script>
+</body>
+</html>

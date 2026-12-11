@@ -1,0 +1,108 @@
+{
+  "_": "纸蓝手绘笔记全画布风格手写覆盖表（独立风格包，保护旧 paper-blue、retro-papercut 与 surreal-collage 零回归）",
+  "palette": {
+    "paper": "#F8F7F2",
+    "white": "#FFFFFF",
+    "window": "#F8F7F2",
+    "sub": "#F8F7F2",
+    "ink": "#111B33",
+    "blue": "#0138C4",
+    "blueD": "#00227A",
+    "blueL": "#DCE6FF",
+    "orange": "#F26419",
+    "orangeD": "#B84309",
+    "orangeL": "#FFE4CC",
+    "sprout": "#7AB826",
+    "gray": "#7B8499",
+    "gray2": "#A6AEBE",
+    "gray3": "#D7DCE6",
+    "accentA": "#0138C4",
+    "accentB": "#F26419",
+    "shadow": "#111B33"
+  },
+  "shadowRgba": "rgba(17,27,51,0.12)",
+  "chrome": {
+    "fullCanvas": true,
+    "windowFrame": false,
+    "trafficLights": false,
+    "focusX": 960,
+    "focusY": 455,
+    "subtitleTop": 908,
+    "subtitleHeight": 172,
+    "brandBarHeight": 14,
+    "brandBarColor": "#0138C4"
+  },
+  "jitter": 0,
+  "font": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+  "typography": {
+    "display": {
+      "family": "\"Yuanti SC\", \"Hannotate SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 700,
+      "size": 104
+    },
+    "stamp": {
+      "family": "\"Yuanti SC\", \"Hannotate SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 700,
+      "size": 112
+    },
+    "en": {
+      "family": "\"Arial Rounded MT Bold\", \"Excalifont\", \"Hannotate SC\", \"PingFang SC\", sans-serif",
+      "weight": 400,
+      "size": 64
+    },
+    "hand": {
+      "family": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 700,
+      "size": 56
+    },
+    "tag": {
+      "family": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 700,
+      "size": 44
+    },
+    "label": {
+      "family": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 400,
+      "size": 36
+    },
+    "subtitle": {
+      "family": "\"Hannotate SC\", \"HanziPen SC\", \"Xiaolai\", \"PingFang SC\", sans-serif",
+      "weight": 700,
+      "size": 64
+    },
+    "minScaleRatio": 2.5
+  },
+  "highlights": {
+    "A": {
+      "bg": "#0138C4",
+      "fg": "#FFFFFF",
+      "textColor": "#0138C4"
+    },
+    "B": {
+      "bg": "#F26419",
+      "fg": "#FFFFFF",
+      "textColor": "#F26419"
+    },
+    "emphasis": {
+      "stroke": "#F26419",
+      "highlight": "#FFE4CC",
+      "fg": "#111B33"
+    }
+  },
+  "motion": {
+    "fps": 30,
+    "camRate": 0.012,
+    "camMaxSeconds": 5,
+    "ambient": {
+      "doodleParallax": 0.4,
+      "doodleAlpha": 0.6,
+      "doodleCount": 18,
+      "lightMaxAlpha": 0.04
+    },
+    "transitions": {
+      "rotation": ["scroll", "curl", "zoom", "erase"],
+      "maxConsecutive": 2,
+      "minBigShotSeconds": 1.6
+    }
+  }
+}

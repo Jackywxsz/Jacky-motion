@@ -1,0 +1,49 @@
+{
+  "id": "pixel-rpg-quest",
+  "name": "16-bit 像素 RPG 闯关",
+  "desc": "经典 16-bit JRPG 暮蓝大地图闯关全画布舞台：4×4 Bayer 有序像素抖动夜空、顶部 QUEST/HP/XP 任务 HUD 条、奶油白双线像素蓝窗与四季/地牢/城堡/星光场景主题、01→06 闯关路线图、开箱奖励与 Boss 血条击破、底部经典带像素芽仔头像框的双框对话字幕条与 4 种像素专属转场。",
+  "site": true,
+  "stageMode": "full-canvas",
+  "chrome": "none",
+  "formats": ["h", "h43", "v34"],
+  "swatches": ["skyDeep", "panelBg", "gold", "hpGreen", "cyan"],
+  "signature": [
+    {"id": "parallax", "label": "4×4 Bayer 像素冒险世界与远景", "why": "使用经典 4×4 Bayer 有序抖动绘制暮蓝夜空与四套 RPG 场景主题，搭配步进星光、远山城堡剪影与底层砖石草地路径，克制背景明度突出主窗。"},
+    {"id": "focus", "label": "经典 JRPG 双线像素蓝窗与 HUD", "why": "外奶油白阶梯边 + 内海军蓝底 + 四角金色像素铆钉构成任务主窗、结论卡与顶部 QUEST/HP/XP 状态栏。"},
+    {"id": "mark", "label": "闯关路线图与开箱/血条反馈", "why": "支持 01→06 闯关技能树节点、宝箱开箱星芒掉落、Boss 痛点分段血条击破与 +100 XP / UNLOCKED! / CLEAR! 阶梯飘字。"},
+    {"id": "elev", "label": "底部 JRPG 双框对话字幕与头像槽", "why": "底部双线海军蓝对话窗左侧预留像素芽仔头像框，中间高清锐利中文粗体字幕（480px 手机宽清晰可读），右下闪烁像素三角 ▼。"},
+    {"id": "transition", "label": "四转场 RPG 像素切镜轮换", "why": "pixel-wipe 像素块扫屏、battle-iris 战斗光圈收放、scroll-overworld 地图卷轴、dither-dissolve 抖动淡切自动轮换，同种不连 3 次。"},
+    {"id": "actor", "label": "像素双态刚体芽仔", "why": "imageSmoothingEnabled=false 锐利像素边缘，严格等比刚体缩放（scaleX === scaleY）+ 8fps 步进微跳与像素地面影，支持 world-sprite 与 portrait-box 双态。"}
+  ],
+  "mosaic": ["focus", "elev", "parallax"],
+  "fonts": {
+    "display": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", \"Noto Sans SC\", sans-serif",
+    "ui": "\"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+    "pixel": "\"SF Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace",
+    "mono": "\"SF Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace",
+    "latin": "SF Mono"
+  },
+  "highlights": {
+    "A": {"name": "像素金", "bg": "#FFD15C", "fg": "#141B30", "textColor": "#FFD15C"},
+    "B": {"name": "亮青高亮", "bg": "#5CE6FF", "fg": "#141B30", "textColor": "#5CE6FF"},
+    "emphasis": {"name": "翡翠绿强调", "bg": "#1B445E", "fg": "#44D67B", "stroke": "#44D67B"}
+  },
+  "transitions": {
+    "rotation": ["pixel-wipe", "battle-iris", "scroll-overworld", "dither-dissolve"],
+    "maxConsecutive": 2
+  },
+  "ip": {
+    "yazai": "styles/pixel-rpg-quest/ip/yazai/style-ip.json"
+  },
+  "assets": {
+    "css": "styles/pixel-rpg-quest/stage.css",
+    "engine": "styles/pixel-rpg-quest/engine.js",
+    "template": "styles/pixel-rpg-quest/template.html"
+  },
+  "music": "music/paper-blue/default.mp3",
+  "audio": {
+    "music": "music/paper-blue/default.mp3",
+    "musicGainDb": -34
+  },
+  "contrast": "gallery/site/skin-contrast.json"
+}

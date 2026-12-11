@@ -1,0 +1,115 @@
+{
+  "_": "现代苹果/OS 界面波普拼贴全画布风格手写覆盖表（独立风格包，Phase 1 暂标 site:false，不影响既有风格）",
+  "palette": {
+    "paper": "#F7F8FA",
+    "white": "#FFFFFF",
+    "window": "#F7F8FA",
+    "sub": "#F7F8FA",
+    "ink": "#11141C",
+    "cardDark": "#1C2333",
+    "cardDarkBorder": "#2E3A54",
+    "grid": "#E4E7EF",
+    "border": "#D1D6E2",
+    "blue": "#007AFF",
+    "blueD": "#0051B3",
+    "blueL": "#E5F1FF",
+    "orange": "#FF6B2B",
+    "orangeD": "#CC4710",
+    "orangeL": "#FFF0E6",
+    "green": "#34C759",
+    "red": "#FF3B30",
+    "yellow": "#FFD60A",
+    "purple": "#AF52DE",
+    "sprout": "#7AB826",
+    "kbTop": "#D6DBE4",
+    "kbBot": "#BFC6D4",
+    "kbKey": "#FFFFFF",
+    "kbSpecial": "#ADB4C2",
+    "muted": "#8E95A4",
+    "gray": "#8E95A4",
+    "gray2": "#C4C9D4",
+    "accentA": "#007AFF",
+    "accentB": "#FF6B2B",
+    "shadow": "#11141C"
+  },
+  "shadowRgba": "rgba(17,20,28,0.14)",
+  "chrome": {
+    "fullCanvas": true,
+    "windowFrame": false,
+    "trafficLights": false,
+    "focusX": 960,
+    "focusY": 455,
+    "subtitleTop": 908,
+    "subtitleHeight": 172,
+    "brandBarHeight": 6,
+    "brandBarColor": "#007AFF"
+  },
+  "jitter": 0,
+  "font": "\"-apple-system\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+  "typography": {
+    "display": {
+      "family": "\"-apple-system\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+      "weight": 800,
+      "size": 96
+    },
+    "heading": {
+      "family": "\"-apple-system\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+      "weight": 700,
+      "size": 56
+    },
+    "body": {
+      "family": "\"-apple-system\", \"SF Pro Text\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+      "weight": 600,
+      "size": 40
+    },
+    "mono": {
+      "family": "\"SF Mono\", \"Menlo\", \"Monaco\", monospace",
+      "weight": 600,
+      "size": 24
+    },
+    "label": {
+      "family": "\"-apple-system\", \"SF Pro Text\", \"PingFang SC\", sans-serif",
+      "weight": 600,
+      "size": 32
+    },
+    "subtitle": {
+      "family": "\"-apple-system\", \"SF Pro Display\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif",
+      "weight": 700,
+      "size": 56
+    },
+    "minScaleRatio": 2.5
+  },
+  "highlights": {
+    "A": {
+      "bg": "#007AFF",
+      "fg": "#FFFFFF",
+      "textColor": "#007AFF"
+    },
+    "B": {
+      "bg": "#FF6B2B",
+      "fg": "#FFFFFF",
+      "textColor": "#FF6B2B"
+    },
+    "emphasis": {
+      "bg": "#E5F1FF",
+      "fg": "#0051B3",
+      "stroke": "#007AFF"
+    }
+  },
+  "motion": {
+    "fps": 30,
+    "camRate": 0.01,
+    "camMaxSeconds": 5,
+    "ambient": {
+      "calendarParallax": 0.3,
+      "iconCount": 6,
+      "iconDriftPx": 10,
+      "keyboardInteractive": true
+    },
+    "transitions": {
+      "rotation": ["spring-zoom", "sheet-slide", "select-wipe", "keyboard-flip"],
+      "maxConsecutive": 2,
+      "minBigShotSeconds": 1.6
+    }
+  }
+}

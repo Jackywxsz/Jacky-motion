@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>纸蓝手绘笔记 × 全画布模板 · 全画布笔记模板</title>
+  <link rel="stylesheet" href="../../public/fonts/fonts.css">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #F8F7F2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    #stage {
+      display: block;
+      width: var(--canvas-w, 1920px);
+      height: var(--canvas-h, 1080px);
+    }
+  </style>
+</head>
+<body class="style-paper-blue-sketch">
+  <canvas id="stage" width="1920" height="1080"></canvas>
+  <!--
+    复制到新项目后：
+    1) 把 library/styles/paper-blue-sketch/engine.js（支持 --character neutral|none|custom）拷到项目目录
+    2) 可选外置 timeline.js（挂载 window.TL）与 scenes.js（挂载 window.SKETCH_RENDER_SCENE）
+    3) 静帧、确定性与共享音频管线成片（自动读取 TL.sfx + BGM 避让 + -12 LUFS）：
+       node "$SK/library/tools/render-papercut.mjs" index.html --stills 1.8,4.3,5.72,11.24,13.1 --outdir review/stills
+       node "$SK/library/tools/render-papercut.mjs" index.html --check-determinism
+       node "$SK/library/tools/render-papercut.mjs" index.html --audio audio/narration.wav -o out/video.mp4
+  -->
+  <script src="../_shared/format.js"></script>
+  <script src="../_shared/character-slot.js"></script>
+  <script src="engine.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const PB = window.PAPER_BLUE_SKETCH;
+    if (!PB) throw new Error('未加载 PAPER_BLUE_SKETCH（请确认 engine.js 路径正确）');
+
+    const STAGE_EL = document.getElementById('stage');
+    const PRESET = PB.applyPageFormat(PB.resolvePageFormat(), STAGE_EL);
+    const RATIO = PRESET.id;
+    const W = PRESET.w;
+    const H = PRESET.h;
+    const SUB_TOP = PRESET.subTop;
+    const SAFE_BOX = PRESET.safe;
+    const FOCAL = PRESET.focal;
+    const NOSUB = /[?&]nosub=1/.test(location.search);
+    const FX_DEFAULT = true;
+
+    const C = PB.PALETTE;
+    const clamp = PB.clamp;
+    const lerp = PB.lerp;
+    const P = PB.P;
+    const Sk = PB.Sk;
+    const hand = PB.hand;
+
+    const CONFIG = window.SKETCH_CONFIG || {
+      characterMode: 'neutral',
+      customBase: 'ip/custom',
+      usedPoses: ['stand', 'P1_write_note', 'P2_inspect_lens', 'P3_point_note', 'P4_idea_aha', 'P5_check_approve', 'P6_peek_margin'],
+      eyebrow: 'Paper Blue Sketch',
+      title: '纸蓝研究笔记 · 全画布底座',
+    };
+    const CHAR_SLOT = window.JACKY_CHARACTER_SLOT || null;
+    const REQUESTED_CHAR_MODE = CHAR_SLOT
+      ? CHAR_SLOT.resolveCharacterMode({config: CONFIG, strict: false})
+      : (CONFIG.characterMode || 'yazai');
+
+    const YAZAI_MANIFEST = window.YAZAI_STYLE_IP || {
+      "style": "paper-blue-sketch",
+      "ip": "yazai",
+      "mode": "sprite-visor",
+      "grade": "sketch",
+      "edgeStyle": "sketch-ground",
+      "defaultPose": "stand",
+      "stepFps": 30,
+      "facePalette": {
+        "e": "#5EF2D6",
+        "m": "#F8F7F2",
+        "p": "#F26419",
+        "b": "#5EF2D6",
+        "d": "#F26419",
+        "g": "#5EF2D6",
+        "s": "#F8F7F2",
+        "k": "#111B33"
+      },
+      "faceGlow": false,
+      "poses": {
+        "P1_write_note": {
+          "src": "P1_write_note.png",
+          "width": 488,
+          "height": 550,
+          "refH": 506,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.2857,
+            "y": 0.2359,
+            "w": 0.318,
+            "h": 0.2156,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.905
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0586
+            },
+            "handL": {
+              "x": 0.201,
+              "y": 0.6474
+            },
+            "handR": {
+              "x": 0.799,
+              "y": 0.6474
+            }
+          }
+        },
+        "P2_inspect_lens": {
+          "src": "P2_inspect_lens.png",
+          "width": 520,
+          "height": 552,
+          "refH": 508,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.2912,
+            "y": 0.2388,
+            "w": 0.2985,
+            "h": 0.2162,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9052
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0586
+            },
+            "handL": {
+              "x": 0.2004,
+              "y": 0.6475
+            },
+            "handR": {
+              "x": 0.7996,
+              "y": 0.6475
+            }
+          }
+        },
+        "P3_point_note": {
+          "src": "P3_point_note.png",
+          "width": 435,
+          "height": 549,
+          "refH": 505,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.2814,
+            "y": 0.2363,
+            "w": 0.3568,
+            "h": 0.216,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9049
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0587
+            },
+            "handL": {
+              "x": 0.2039,
+              "y": 0.6474
+            },
+            "handR": {
+              "x": 0.7961,
+              "y": 0.6474
+            }
+          }
+        },
+        "P4_idea_aha": {
+          "src": "P4_idea_aha.png",
+          "width": 447,
+          "height": 549,
+          "refH": 505,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.2761,
+            "y": 0.2363,
+            "w": 0.3472,
+            "h": 0.216,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9049
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0587
+            },
+            "handL": {
+              "x": 0.2033,
+              "y": 0.6474
+            },
+            "handR": {
+              "x": 0.7967,
+              "y": 0.6474
+            }
+          }
+        },
+        "P5_check_approve": {
+          "src": "P5_check_approve.png",
+          "width": 449,
+          "height": 549,
+          "refH": 505,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.3038,
+            "y": 0.2363,
+            "w": 0.3457,
+            "h": 0.216,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9049
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0587
+            },
+            "handL": {
+              "x": 0.2029,
+              "y": 0.6474
+            },
+            "handR": {
+              "x": 0.7971,
+              "y": 0.6474
+            }
+          }
+        },
+        "P6_peek_margin": {
+          "src": "P6_peek_margin.png",
+          "width": 365,
+          "height": 439,
+          "refH": 413,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.3195,
+            "y": 0.3309,
+            "w": 0.4053,
+            "h": 0.2552,
+            "rot": -3.8
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9305
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.065
+            },
+            "handL": {
+              "x": 0.1492,
+              "y": 0.6671
+            },
+            "handR": {
+              "x": 0.8508,
+              "y": 0.6671
+            }
+          }
+        },
+        "stand": {
+          "src": "stand.png",
+          "width": 443,
+          "height": 549,
+          "refH": 505,
+          "edgeStyle": "sketch-ground",
+          "visor": {
+            "x": 0.3079,
+            "y": 0.2363,
+            "w": 0.3503,
+            "h": 0.216,
+            "rot": 0
+          },
+          "anchors": {
+            "foot": {
+              "x": 0.5,
+              "y": 0.9049
+            },
+            "headTop": {
+              "x": 0.5,
+              "y": 0.0587
+            },
+            "handL": {
+              "x": 0.2041,
+              "y": 0.6474
+            },
+            "handR": {
+              "x": 0.7959,
+              "y": 0.6474
+            }
+          }
+        }
+      }
+    };
+
+    // 默认 5 镜通用手绘笔记时间线（覆盖 scroll / curl / zoom / erase 全部 4 种笔记专属转场 + TL.sfx）
+    const TL = window.TL || {
+      title: CONFIG.title || '纸蓝研究笔记 · 全画布底座',
+      ratio: RATIO,
+      duration: 14.0,
+      fps: 30,
+      size: [W, H],
+      highlights: [
+        {text: '纸蓝笔记', role: 'A'},
+        {text: '核心拆解', role: 'B'},
+      ],
+      emphasis: ['一笔一画', '清清楚楚', '卷角翻页', '纸蓝橡皮', '结论拍板'],
+      // 卡点音效（render-papercut.mjs --sfx auto 自动读取，支持 BGM 避让 + -12 LUFS）
+      sfx: [
+        {at: 0.45, kind: 'brush'},
+        {at: 1.05, kind: 'pop'},
+        {at: 3.15, kind: 'brush'},
+        {at: 5.50, kind: 'paper-tear'},
+        {at: 6.40, kind: 'tick'},
+        {at: 7.45, kind: 'ding'},
+        {at: 8.40, kind: 'whoosh'},
+        {at: 11.02, kind: 'swish'},
+        {at: 12.15, kind: 'thud'},
+        {at: 12.85, kind: 'ding'},
+      ],
+      shots: [
+        {id: 'S1', start: 0.0, end: 2.8, title: '打开一页纸蓝笔记', keywords: ['纸蓝笔记', '一笔一画']},
+        {id: 'S2', start: 2.8, end: 5.6, title: '把复杂结构拆成左右对照', keywords: ['核心拆解', '清清楚楚']},
+        {id: 'S3', start: 5.6, end: 8.4, title: '翻到新一页逐条核对', keywords: ['纸蓝笔记', '卷角翻页']},
+        {id: 'S4', start: 8.4, end: 11.2, title: '把两条线索合到一起推演', keywords: ['核心拆解']},
+        {id: 'S5', start: 11.2, end: 14.0, title: '擦净重来盖上结论章', keywords: ['结论拍板']},
+      ],
+      marks: {
+        纸蓝笔记: 0.35,
+        一笔一画: 1.10,
+        核心拆解: 3.15,
+        清清楚楚: 4.05,
+        卷角翻页: 6.15,
+        纸蓝橡皮: 11.15,
+        结论拍板: 12.15,
+      },
+      cues: [
+        {id: 1, show: 0.05, hide: 2.80, text: '打开一页纸蓝笔记，所有线索一笔一画慢慢展开'},
+        {id: 2, show: 2.80, hide: 5.60, text: '把难题做成核心拆解，因果关系才能看得清清楚楚'},
+        {id: 3, show: 5.60, hide: 8.40, text: '右下卷角翻页到新纸面，关键要点逐条打勾核对'},
+        {id: 4, show: 8.40, hide: 11.20, text: '沿着纸蓝笔记往下推演，再把核心拆解拼成结论'},
+        {id: 5, show: 11.20, hide: 13.95, text: '用纸蓝橡皮擦出留白，最后稳稳盖上结论拍板'},
+      ],
+      chars: [],
+    };
+
+    if (typeof TL.mark !== 'function') {
+      TL.mark = (key, fallback = 0) => {
+        const v = TL.marks && TL.marks[key];
+        if (typeof v === 'number') return v;
+        if (v && typeof v.start === 'number') return v.start;
+        return fallback;
+      };
+    }
+    if (typeof TL.cueAt !== 'function') {
+      TL.cueAt = (t) => (TL.cues || []).find((c) => t >= c.show && t < c.hide) || null;
+    }
+
+    window.TL = TL;
+    window.NOSUB = NOSUB;
+    window.DURATION = TL.duration;
+    window.RATIO = RATIO;
+    window.CANVAS_W = W;
+    window.CANVAS_H = H;
+    window.SUB_TOP = SUB_TOP;
+    window.SAFE_BOX = SAFE_BOX;
+    window.ready = false;
+
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('图片加载失败：' + src));
+        img.src = src;
+      });
+    }
+
+    async function init() {
+      const cueTexts = (TL.cues || []).map((c) => c.text).join('');
+      const shotTexts = (TL.shots || []).map((s) => s.title || '').join('');
+      await PB.preloadFonts(cueTexts + shotTexts + (TL.title || '') + '纸蓝手绘笔记研究结论拆解核对清单芽仔观察中一笔一画清清楚楚结论拍板');
+
+      const cv = STAGE_EL;
+      const stage = PB.createStage(cv, {preset: PRESET});
+      const ctx = stage.ctx;
+      const cuts = PB.planTransitions(TL.shots || []);
+
+      // 异步加载角色插槽资产（none / neutral 模式零图片请求；yazai 资产缺失时安全降级至 neutral）
+      const poseNames = Array.isArray(CONFIG.usedPoses) ? CONFIG.usedPoses : ['stand'];
+      const charBundle = CHAR_SLOT
+        ? await CHAR_SLOT.loadCharacterAssets({
+            mode: REQUESTED_CHAR_MODE,
+            baseDir: CONFIG.customBase || 'ip/custom',
+            customBaseDir: CONFIG.customBase || 'ip/custom',
+            usedPoses: poseNames,
+            manifest: YAZAI_MANIFEST,
+            loadImage,
+          })
+        : {mode: REQUESTED_CHAR_MODE, effectiveMode: REQUESTED_CHAR_MODE, imgs: {}};
+      const ACTIVE_CHAR_MODE = charBundle.effectiveMode;
+      const yazaiImgs = charBundle.imgs;
+      window.CHARACTER_MODE = ACTIVE_CHAR_MODE;
+
+      function drawYazai(poseId, x, y, opts = {}) {
+        const img = yazaiImgs[poseId] || yazaiImgs.stand || null;
+        const cfg = YAZAI_MANIFEST.poses && YAZAI_MANIFEST.poses[poseId];
+        if (ACTIVE_CHAR_MODE === 'none') return false;
+        if (ACTIVE_CHAR_MODE === 'yazai' && (!img || !cfg)) return false;
+        const res = stage.yazai(img, cfg || null, x, y, {...opts, pose: poseId, characterMode: ACTIVE_CHAR_MODE});
+        return res ? res.drawn !== false : true;
+      }
+
+      // ===== 竖长笔记纸 5 段布局（响应 h 16:9 / h43 4:3 / v34 3:4 三画幅） =====
+      const IS_V34 = RATIO === 'v34';
+      const IS_H43 = RATIO === 'h43';
+      const CX = W / 2;
+      const SEC_H = IS_V34 ? 1400 : 1000;
+      const sStart = (i) => PB.fxStart(i, TL.shots, cuts, FX_DEFAULT);
+
+      // ----- 第 1 段：虚线标题框 + 笔记框架 + 手绘芽仔 -----
+      const TT = IS_V34
+        ? {x0: 76, x1: W - 76, y0: 76, y1: 258, enSize: 44, cnSize: 64, cnY: 186, en: CONFIG.eyebrow || 'Paper Blue Sketch', cn: TL.title || '纸蓝研究笔记 · 全画布底座'}
+        : IS_H43
+          ? {x0: 96, x1: W - 96, y0: 56, y1: 238, enSize: 48, cnSize: 74, cnY: 168, en: CONFIG.eyebrow || 'Paper Blue Sketch', cn: TL.title || '纸蓝研究笔记 · 全画布底座'}
+          : {x0: 210, x1: 1710, y0: 56, y1: 246, enSize: 54, cnSize: 88, cnY: 174, en: CONFIG.eyebrow || 'Paper Blue Sketch', cn: TL.title || '纸蓝研究笔记 · 全画布底座'};
+      const TT_ENW = PB.tw(ctx, TT.en, PB.en(TT.enSize));
+      const TITLE_SK = (() => {
+        const S = new Sk(101);
+        const gap = TT_ENW / 2 + (IS_V34 ? 56 : 72);
+        S.dash(TT.x0, TT.y0, CX - gap, TT.y0, {w: 3});
+        S.dash(CX + gap, TT.y0, TT.x1, TT.y0, {w: 3});
+        S.dash(TT.x0, TT.y0, TT.x0, TT.y1, {w: 3});
+        S.dash(TT.x1, TT.y0, TT.x1, TT.y1, {w: 3});
+        S.dash(TT.x0 + 4, TT.y0 + 42, TT.x1 - 4, TT.y0 + 42, {w: 2.6, col: C.blue});
+        S.dash(TT.x0, TT.y1, TT.x1, TT.y1, {w: 3});
+        PB.asterisk(S, CX - TT_ENW / 2 - 34, TT.y0, 0.85, C.blue);
+        PB.asterisk(S, CX + TT_ENW / 2 + 34, TT.y0, 0.85, C.blue);
+        return S;
+      })();
+      const TITLE_GT = PB.grainText(TT.cn, TT.cnSize, C.ink, 7, 195);
+
+      const B1 = IS_V34
+        ? {x: 80, y: 310, w: 920, h: 416}
+        : IS_H43
+          ? {x: 84, y: 296, w: 740, h: 492}
+          : {x: 210, y: 310, w: 880, h: 490};
+      const S1_BOX = new Sk(112).penOn();
+      S1_BOX.fill(PB.rectPts(B1.x, B1.y, B1.w, B1.h), C.white, {fade: 20});
+      S1_BOX.rect(B1.x, B1.y, B1.w, B1.h, {w: 3.6, over: 10, double: 6});
+      S1_BOX.hatch(
+        [[B1.x + B1.w - 24, B1.y + 16], [B1.x + B1.w - 2, B1.y + 8], [B1.x + B1.w - 2, B1.y + B1.h - 4], [B1.x + B1.w - 24, B1.y + B1.h - 20]],
+        0.8, 9, {w: 1.6, col: C.blue, a: 0.55},
+      );
+
+      const S1_LEAD = IS_V34
+        ? new Sk(115).lead([[540, B1.y + B1.h + 10], [520, 756], [540, 782]], {w: 2.8, col: C.blue, r: 7}).penOn()
+        : IS_H43
+          ? new Sk(115).lead([[840, 468], [908, 434], [964, 462]], {w: 2.8, col: C.blue, r: 7}).penOn()
+          : new Sk(115).lead([[1104, 460], [1195, 425], [1268, 455]], {w: 2.8, col: C.blue, r: 7}).penOn();
+      const S1_FILL1 = new Sk(118).filler(B1.x + 52, B1.y + B1.h - (IS_V34 ? 124 : 146), B1.x + B1.w - 90, {w: 2.6});
+      const S1_FILL2 = new Sk(119).filler(B1.x + 52, B1.y + B1.h - (IS_V34 ? 68 : 86), B1.x + B1.w - 210, {w: 2.6});
+      const S1_CIRCLE = IS_V34
+        ? new Sk(120).ellipse(B1.x + 410, B1.y + 164, 148, 50, {w: 5.5, col: C.orange}).penOn()
+        : IS_H43
+          ? new Sk(120).ellipse(B1.x + 365, B1.y + 166, 136, 48, {w: 5.2, col: C.orange}).penOn()
+          : new Sk(120).ellipse(615, 476, 152, 54, {w: 5.5, col: C.orange}).penOn();
+      const S1_FALLBACK_CARD = IS_V34
+        ? PB.cardText(540, 995, 125, 1.35)
+        : PB.cardText(IS_H43 ? 1140 : 1480, 560, 125, IS_H43 ? 1.25 : 1.45);
+      const S1_GROUND = IS_V34
+        ? new Sk(126).ground(340, 740, 1176, {w: 2.4, col: C.ink})
+        : new Sk(126).ground(IS_H43 ? 960 : 1300, IS_H43 ? 1320 : 1680, 792, {w: 2.4, col: C.ink});
+
+      // ----- 第 2 段：A/B 拆解框 + 信息小卡 + 引线 -----
+      const Y2 = SEC_H;
+      const B2 = IS_V34
+        ? {x: 80, y: Y2 + 230, w: 920, h: 490}
+        : IS_H43
+          ? {x: 496, y: Y2 + 230, w: 860, h: 520}
+          : {x: 680, y: Y2 + 230, w: 1020, h: 520};
+      const S2_BOX = new Sk(212).penOn();
+      S2_BOX.fill(PB.rrPts(B2.x, B2.y, B2.w, B2.h, 26), C.white, {fade: 20});
+      S2_BOX.rrect(B2.x, B2.y, B2.w, B2.h, 26, {w: 3.6});
+      S2_BOX.lead([[B2.x + 260, B2.y - 34], [B2.x + 300, B2.y - 2]], {w: 2.6, col: C.blue, r: 6});
+      const S2_CARD = IS_V34
+        ? PB.cardImg(540, Y2 + 950, 218, 1.32)
+        : PB.cardImg(IS_H43 ? 270 : 390, Y2 + 490, 218, IS_H43 ? 1.18 : 1.38);
+      const S2_CLEAD = IS_V34
+        ? new Sk(221).lead([[540, Y2 + 732], [540, Y2 + 802]], {w: 2.6, col: C.ink, r: 6}).penOn()
+        : new Sk(221).lead([[IS_H43 ? 426 : 574, Y2 + 445], [B2.x - 8, Y2 + 410]], {w: 2.6, col: C.ink, r: 6}).penOn();
+      const S2_FILL = new Sk(225).filler(B2.x + 70, B2.y + B2.h - 95, B2.x + B2.w - 80, {w: 2.6});
+
+      // ----- 第 3 段：卷角翻页后露出叠纸核对成绩单 -----
+      const Y3 = SEC_H * 2;
+      const S3_CARD = IS_V34
+        ? PB.makeScorecard(84, Y3 + 120, 900, 3, 305)
+        : IS_H43
+          ? PB.makeScorecard(80, Y3 + 170, 740, 3, 305)
+          : PB.makeScorecard(220, Y3 + 170, 860, 3, 305);
+      const S3_ICONS = [
+        PB.cardText(S3_CARD.x + 88, S3_CARD.rowY[0], 330, 0.34),
+        PB.cardImg(S3_CARD.x + 88, S3_CARD.rowY[1], 331, 0.34),
+        PB.cardWave(S3_CARD.x + 88, S3_CARD.rowY[2], 332, 0.34),
+      ];
+      const N3 = IS_V34
+        ? {x: 84, y: Y3 + 730, w: 912, h: 360}
+        : IS_H43
+          ? {x: 896, y: Y3 + 270, w: 468, h: 390}
+          : {x: 1180, y: Y3 + 290, w: 520, h: 370};
+      const S3_NOTE = new Sk(340).penOn();
+      S3_NOTE.fill(PB.rectPts(N3.x, N3.y, N3.w, N3.h), C.white, {fade: 20});
+      S3_NOTE.rect(N3.x, N3.y, N3.w, N3.h, {w: 3.4, over: 8});
+      if (IS_V34) {
+        S3_NOTE.lead([[540, N3.y], [540, Y3 + 640]], {w: 2.6, col: C.blue, r: 7});
+      } else {
+        S3_NOTE.lead([[N3.x, Y3 + 420], [S3_CARD.x + S3_CARD.w + 15, Y3 + 420]], {w: 2.6, col: C.blue, r: 7});
+      }
+
+      // ----- 第 4 段：推演箭头 + 概念拼装 -----
+      const Y4 = SEC_H * 3;
+      const B4L = IS_V34
+        ? {x: 84, y: Y4 + 240, w: 912, h: 300}
+        : IS_H43
+          ? {x: 80, y: Y4 + 290, w: 460, h: 330}
+          : {x: 210, y: Y4 + 290, w: 520, h: 330};
+      const B4R = IS_V34
+        ? {x: 84, y: Y4 + 690, w: 912, h: 430}
+        : IS_H43
+          ? {x: 856, y: Y4 + 260, w: 500, h: 410}
+          : {x: 1130, y: Y4 + 260, w: 560, h: 410};
+      const S4_ARROW = IS_V34
+        ? new Sk(410).lead([[540, Y4 + 556], [540, Y4 + 668]], {w: 6, col: C.blue, r: 10}).penOn()
+        : PB.makeArrow(B4L.x + B4L.w + 40, Y4 + 455, B4R.x - B4L.x - B4L.w - 84, 40, 410, C.blue).penOn();
+      const S4_BOX_L = new Sk(415).penOn();
+      S4_BOX_L.fill(PB.rectPts(B4L.x, B4L.y, B4L.w, B4L.h), C.white, {fade: 20});
+      S4_BOX_L.rect(B4L.x, B4L.y, B4L.w, B4L.h, {w: 3.4, over: 8});
+      const S4_BOX_R = new Sk(418).penOn();
+      S4_BOX_R.fill(PB.rectPts(B4R.x, B4R.y, B4R.w, B4R.h), C.white, {fade: 20});
+      S4_BOX_R.rect(B4R.x, B4R.y, B4R.w, B4R.h, {w: 3.6, over: 8, double: 6});
+
+      // ----- 第 5 段：纸蓝橡皮擦净后虚线结论框 + 清晰颗粒橡皮章 + 橙色大勾 -----
+      const Y5 = SEC_H * 4;
+      const D5 = IS_V34
+        ? {x0: 84, x1: W - 84, y0: Y5 + 460, y1: Y5 + 1090, cx: CX}
+        : IS_H43
+          ? {x0: 420, x1: W - 80, y0: Y5 + 170, y1: Y5 + 730, cx: (420 + W - 80) / 2}
+          : {x0: 520, x1: 1660, y0: Y5 + 170, y1: Y5 + 730, cx: 1090};
+      const S5_DASH = (() => {
+        const S = new Sk(501).penOn();
+        S.dash(D5.x0, D5.y0, D5.cx - 120, D5.y0, {w: 3.2});
+        S.dash(D5.cx + 120, D5.y0, D5.x1, D5.y0, {w: 3.2});
+        S.dash(D5.x0, D5.y0, D5.x0, D5.y1, {w: 3.2});
+        S.dash(D5.x1, D5.y0, D5.x1, D5.y1, {w: 3.2});
+        S.dash(D5.x0, D5.y1, D5.x1, D5.y1, {w: 3.2});
+        PB.asterisk(S, D5.cx - 88, D5.y0, 0.9, C.blue);
+        PB.asterisk(S, D5.cx + 88, D5.y0, 0.9, C.blue);
+        return S;
+      })();
+      const S5_STAMP = PB.makeStamp('结论拍板', IS_V34 ? 98 : 112, C.ink, 519, 185, C.orange);
+      const S5_CHECK = new Sk(525)
+        .poly([[D5.x1 - 170, D5.y0 + 140], [D5.x1 - 125, D5.y0 + 195], [D5.x1 - 45, D5.y0 + 85]], {w: 12, col: C.orange, amp: 0.6})
+        .penOn();
+
+      // 镜头路径：按 5 段往下排，curl / erase 交界使用 'cut' 在空白纸瞬间跳转
+      const CAM_BASE_Y = IS_V34 ? 610 : 448;
+      const CAM0 = {x: CX, y: CAM_BASE_Y, z: 0.96};
+      const CAM = [];
+      (TL.shots || []).forEach((s, i) => {
+        if (i === 0) return;
+        const cu = cuts[i - 1];
+        const ty = i * SEC_H + CAM_BASE_Y;
+        const jump = FX_DEFAULT && cu && (cu.kind === 'curl' || cu.kind === 'erase');
+        CAM.push(jump ? [cu.t0, cu.tj, CX, ty, 0.96, 'cut'] : [s.start - 0.2, s.start + 0.5, CX, ty, 0.96]);
+      });
+
+      const impacts = [[TL.mark('结论拍板', 12.15), 8, 0.2]];
+
+      function drawDefaultScenes(t, v) {
+        // ===== 第 1 段 =====
+        if (PB.seen(v, 0, SEC_H)) {
+          const st = sStart(0);
+          TITLE_SK.at(ctx, t, st + 0.02, 0.45);
+          PB.enText(ctx, TT.en, CX, TT.y0, TT.enSize, P(t, st + 0.08, 0.25), 'center', C.blue);
+          const tp = P(t, st + 0.14, 0.22);
+          if (tp > 0) PB.drawGrain(ctx, TITLE_GT, CX, TT.cnY, lerp(1.22, 1, PB.outC(tp)), clamp(tp * 3));
+
+          stage.drawSk(S1_BOX, t, st + 0.12, 0.58);
+          const tagSize = IS_H43 ? 38 : 42;
+          const mainSize = IS_H43 ? 48 : 54;
+          const subSize = IS_H43 ? 34 : 38;
+          stage.tag('@纸蓝笔记：', B1.x + 46, B1.y + 66, tagSize, P(t, st + 0.28, 0.24), C.blue);
+          stage.highlightBand(B1.x + 42, B1.y + 136, Math.min(560, B1.w - 110), 54, PB.outC(P(t, st + 0.52, 0.35)), C.orangeL, 17);
+          stage.writeText('一笔一画把思路展开', B1.x + 50, B1.y + 164, hand(mainSize, 700), C.ink, t, PB.seq(st + 0.36, '一笔一画把思路展开', 0.06), 0.09);
+          stage.drawSk(S1_CIRCLE, t, st + 0.92, 0.34);
+          stage.writeText('品牌纸蓝标主体 · 暖橙划重点', B1.x + 50, B1.y + 236, hand(subSize, 400), C.ink, t, PB.seq(st + 1.04, '品牌纸蓝标主体 · 暖橙划重点', 0.04), 0.08, 'left', false);
+          S1_FILL1.at(ctx, t, st + 1.45, 0.55);
+          S1_FILL2.at(ctx, t, st + 1.85, 0.5);
+
+          stage.drawSk(S1_LEAD, t, st + 0.72, 0.34);
+          const yzPos = IS_V34
+            ? {x: CX, y: 1192, h: 368, tagX: 112, tagY: 868}
+            : IS_H43
+              ? {x: 1140, y: 792, h: 405, tagX: 1004, tagY: 292}
+              : {x: 1485, y: 796, h: 430, tagX: 1352, tagY: 292};
+          const hasYazai = drawYazai('P1_write_note', yzPos.x, yzPos.y, {
+            anchor: 'foot',
+            h: yzPos.h,
+            face: 'happy',
+            t,
+            enterAt: st + 0.65,
+            enterDur: 0.34,
+            drawGround: false,
+            seed: 3,
+          });
+          if (!hasYazai) {
+            S1_FALLBACK_CARD.at(ctx, t, st + 0.62, 0.55);
+            S1_GROUND.at(ctx, t, st + 1.05, 0.3);
+          }
+          const obsTag = ACTIVE_CHAR_MODE === 'yazai'
+            ? '@芽仔观察中'
+            : (ACTIVE_CHAR_MODE === 'none' ? '@手绘要点' : '@导览笔记');
+          stage.tag(obsTag, yzPos.tagX, yzPos.tagY, 36, P(t, st + 0.85, 0.24), C.blue);
+        }
+
+        // ===== 第 2 段 =====
+        if (PB.seen(v, Y2, Y2 + SEC_H)) {
+          const st = sStart(1);
+          if (t >= st - 0.3) {
+            const t2Size = IS_V34 ? 48 : (IS_H43 ? 48 : 56);
+            const tagX = IS_V34 ? 84 : (IS_H43 ? 500 : 688);
+            const titleX = tagX + (IS_V34 ? 196 : 202);
+            stage.tag('@2 拆解', tagX, Y2 + 148, 42, P(t, st, 0.24), C.blue);
+            const title2 = '把复杂结构拆成左右对照';
+            stage.writeText(title2, titleX, Y2 + 148, hand(t2Size, 700), C.ink, t, PB.seq(st + 0.14, title2, 0.055), 0.09);
+            stage.underline(titleX, titleX + PB.tw(ctx, title2, hand(t2Size, 700)), Y2 + 190, PB.mulberry32(204), P(t, st + 0.85, 0.32), 6, C.orange, st + 0.85);
+            stage.drawSk(S2_BOX, t, st + 0.2, 0.56);
+
+            const sw = PB.sway(t, 1.3, {dy: 3, deg: 1.1});
+            const cardCx = IS_V34 ? 540 : (IS_H43 ? 270 : 390);
+            const cardCy = IS_V34 ? Y2 + 950 : Y2 + 490;
+            ctx.save();
+            ctx.translate(cardCx, cardCy + sw.dy * P(t, st + 0.9, 0.3));
+            ctx.rotate(sw.r * P(t, st + 0.9, 0.3));
+            ctx.translate(-cardCx, -cardCy);
+            S2_CARD.at(ctx, t, st + 0.32, 0.6);
+            ctx.restore();
+            stage.drawSk(S2_CLEAD, t, st + 0.85, 0.28);
+
+            const bwSize = IS_H43 ? 54 : 60;
+            const bwX = B2.x + 76;
+            const bwY = B2.y + 140;
+            PB.blockWord(ctx, '纸蓝笔记', bwX, bwY, bwSize, C.blue, t, PB.seq(st + 0.55, '纸蓝笔记', 0.07), 209);
+            stage.writeText('→', bwX + (IS_H43 ? 270 : 300), bwY, hand(bwSize, 700), C.ink, t, [st + 0.92], 0.1, 'center', false);
+            PB.blockWord(ctx, '核心拆解', bwX + (IS_H43 ? 335 : 375), bwY, bwSize, C.orange, t, PB.seq(st + 1.0, '核心拆解', 0.07), 210);
+
+            stage.highlightBand(B2.x + 70, B2.y + 250, Math.min(680, B2.w - 130), 54, PB.outC(P(t, st + 1.08, 0.32)), C.blueL, 211);
+            stage.writeText('重点逻辑清清楚楚，一屏一眼看懂', B2.x + 80, B2.y + 278, hand(IS_H43 ? 38 : 42, 700), C.ink, t, PB.seq(st + 1.02, '重点逻辑清清楚楚，一屏一眼看懂', 0.036), 0.07);
+            S2_FILL.at(ctx, t, st + 1.78, 0.55);
+          }
+        }
+
+        // ===== 第 3 段（卷角翻页后） =====
+        if (PB.seen(v, Y3, Y3 + SEC_H)) {
+          const st = sStart(2);
+          if (t >= st - 0.1) {
+            stage.drawScorecard(S3_CARD, t, {
+              t0: st + 0.08,
+              title: '纸蓝笔记 · 核对清单',
+              icons: S3_ICONS,
+              rows: ['钢笔逐笔描出', '双层持续背景', '四转场不重复'],
+              times: [
+                PB.seq(st + 0.34, '钢笔逐笔描出', 0.045),
+                PB.seq(st + 0.66, '双层持续背景', 0.045),
+                PB.seq(st + 0.98, '四转场不重复', 0.045),
+              ],
+            });
+            stage.drawSk(S3_NOTE, t, st + 0.28, 0.45);
+            stage.tag('@要点批注：', N3.x + 42, N3.y + 66, 38, P(t, st + 0.55, 0.22), C.blue);
+            stage.writeText('右下卷角翻页后', N3.x + 46, N3.y + 164, hand(IS_H43 ? 40 : 46, 700), C.ink, t, PB.seq(st + 0.66, '右下卷角翻页后', 0.05), 0.08);
+            stage.writeText('新纸面接着写！', N3.x + 46, N3.y + 244, hand(IS_H43 ? 40 : 46, 700), C.orange, t, PB.seq(st + 1.06, '新纸面接着写！', 0.05), 0.08);
+          }
+        }
+
+        // ===== 第 4 段（推近穿过后） =====
+        if (PB.seen(v, Y4, Y4 + SEC_H)) {
+          const st = sStart(3);
+          if (t >= st - 0.2) {
+            stage.tag('@4 推演：', B4L.x + 4, Y4 + 160, 42, P(t, st, 0.24), C.blue);
+            stage.writeText('把两条线索合到一起', B4L.x + 248, Y4 + 160, hand(IS_V34 ? 48 : 54, 700), C.ink, t, PB.seq(st + 0.12, '把两条线索合到一起', 0.06), 0.09);
+            stage.drawSk(S4_BOX_L, t, st + 0.18, 0.48);
+            if (IS_V34) {
+              PB.blockWord(ctx, '纸蓝笔记', B4L.x + 84, B4L.y + 150, 52, C.blue, t, PB.seq(st + 0.42, '纸蓝笔记', 0.06), 401);
+              stage.writeText('+', CX, B4L.y + 150, hand(54, 700), C.ink, t, [st + 0.65], 0.08, 'center', false);
+              PB.blockWord(ctx, '核心拆解', CX + 84, B4L.y + 150, 52, C.orange, t, PB.seq(st + 0.76, '核心拆解', 0.06), 402);
+            } else {
+              PB.blockWord(ctx, '纸蓝笔记', B4L.x + 80, B4L.y + 102, 52, C.blue, t, PB.seq(st + 0.42, '纸蓝笔记', 0.06), 401);
+              PB.blockWord(ctx, '核心拆解', B4L.x + 80, B4L.y + 216, 52, C.orange, t, PB.seq(st + 0.76, '核心拆解', 0.06), 402);
+            }
+
+            stage.drawSk(S4_ARROW, t, st + 0.92, 0.45);
+            stage.drawSk(S4_BOX_R, t, st + 1.05, 0.48);
+            const hasYazai = drawYazai('P5_check_approve', B4R.x + B4R.w / 2, B4R.y + B4R.h - 24, {
+              anchor: 'foot',
+              h: 340,
+              face: 'star',
+              t,
+              enterAt: st + 1.25,
+              enterDur: 0.3,
+              seed: 14,
+            });
+            if (!hasYazai) {
+              stage.writeText('直抵核心判断', B4R.x + B4R.w / 2, B4R.y + B4R.h / 2, hand(54, 700), C.ink, t, PB.seq(st + 1.28, '直抵核心判断', 0.065), 0.09, 'center');
+            }
+          }
+        }
+
+        // ===== 第 5 段（纸蓝橡皮擦净后） =====
+        if (PB.seen(v, Y5, Y5 + SEC_H)) {
+          const st = sStart(4);
+          if (t >= st - 0.1) {
+            if (IS_V34) {
+              stage.tag('@5 结论：', 84, Y5 + 165, 44, P(t, st + 0.05, 0.24), C.blue);
+              PB.blockWord(ctx, '纸蓝笔记', 120, Y5 + 310, 52, C.blue, t, PB.seq(st + 0.18, '纸蓝笔记', 0.06), 501);
+              stage.writeText('+', CX, Y5 + 310, hand(54, 700), C.ink, t, [st + 0.4], 0.08, 'center', false);
+              PB.blockWord(ctx, '核心拆解', CX + 80, Y5 + 310, 52, C.orange, t, PB.seq(st + 0.46, '核心拆解', 0.06), 502);
+            } else {
+              const lx = IS_H43 ? 84 : 208;
+              stage.tag('@5 结论：', lx, Y5 + 280, 44, P(t, st + 0.05, 0.24), C.blue);
+              PB.blockWord(ctx, '纸蓝笔记', lx + 6, Y5 + 410, 50, C.blue, t, PB.seq(st + 0.18, '纸蓝笔记', 0.06), 501);
+              stage.writeText('+', lx + 120, Y5 + 498, hand(52, 700), C.ink, t, [st + 0.4], 0.08, 'center', false);
+              PB.blockWord(ctx, '核心拆解', lx + 6, Y5 + 584, 50, C.orange, t, PB.seq(st + 0.46, '核心拆解', 0.06), 502);
+            }
+
+            stage.drawSk(S5_DASH, t, st + 0.08, 0.46);
+            PB.text(ctx, '结论', D5.cx, D5.y0, hand(46, 700), C.blue, 'center', 'middle');
+            const bandW = Math.min(700, D5.x1 - D5.x0 - 160);
+            stage.highlightBand(D5.cx - bandW / 2, D5.y0 + 390, bandW, 48, PB.outC(P(t, st + 0.85, 0.35)), C.orangeL, 511);
+            PB.drawStamp(ctx, S5_STAMP, D5.cx, D5.y0 + 290, t, TL.mark('结论拍板', st + 0.65), -0.04);
+            stage.drawSk(S5_CHECK, t, TL.mark('结论拍板', st + 0.65) + 0.45, 0.28);
+          }
+        }
+      }
+
+      const apiHelpers = {stage, ctx, C, PB, TL, PRESET, RATIO, W, H, SUB_TOP, SAFE_BOX, FOCAL, cuts, CAM, drawYazai, yazaiImgs, YAZAI_MANIFEST, sStart};
+
+      // 层次：纸色 + 纸纹 → 页边涂鸦（0.4×视差）→ 场景 → 卷角/纸蓝橡皮转场 → 纸页光影 → 钢笔/马克笔尖 → 底部固定笔记字幕带（含 14px 纸蓝细条）
+      window.seek = function seek(rawT) {
+        const t = clamp(Number(rawT) || 0, 0, TL.duration);
+        stage.resetCtx();
+        const cam = PB.fxCam(t, TL.shots || [], CAM0, CAM, cuts, FX_DEFAULT);
+        const smoothCam = PB.camAt(t, CAM0, CAM, true);
+        const shk = PB.shakeAt(t, impacts);
+        const v = PB.view(cam, W, H, FOCAL);
+
+        stage.renderPaper(cam);
+        if (FX_DEFAULT) stage.renderDoodles(t, smoothCam);
+        stage.applyNotebookCam(cam, shk.dx, shk.dy);
+
+        if (typeof window.SKETCH_RENDER_SCENE === 'function') {
+          window.SKETCH_RENDER_SCENE(ctx, t, v, apiHelpers);
+        } else {
+          drawDefaultScenes(t, v);
+        }
+
+        stage.renderTransitions(t, cam, smoothCam, cuts, FX_DEFAULT);
+        if (FX_DEFAULT) {
+          stage.renderLight(t);
+        }
+        // 默认显式挂载实时钢笔/马克笔尖（防新项目拷贝模板后漏挂导致退化为静态图）
+        stage.renderPen(t);
+        stage.renderSubtitle(t, TL, {nosub: NOSUB});
+      };
+
+      window.ready = true;
+      window.seek(0);
+    }
+
+    init().catch((err) => {
+      console.error('[paper-blue-sketch-template] init failed:', err);
+      throw err;
+    });
+  })();
+  </script>
+</body>
+</html>
